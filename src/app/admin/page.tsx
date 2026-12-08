@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 import { useApp } from "@/context/AppContext";
 import { PARENT_CLUSTER_LABELS, PARENT_CLUSTER_ORDER } from "@/data/trees";
+import { getLegitRepo, type AdminDashboardStats } from "@/lib/repo";
 import type {
   OpportunityCategory,
   OpportunityListing,
@@ -107,12 +108,19 @@ export default function AdminPage() {
     type: "ok" | "err";
     text: string;
   } | null>(null);
+  const [liveStats, setLiveStats] = useState<AdminDashboardStats | null>(null);
 
   const isAdmin = currentUser?.role === "admin";
 
   useEffect(() => {
     if (isAdmin) {
       void refreshOpportunities(true);
+      const repo = getLegitRepo();
+      if (repo.getAdminStats) {
+        void repo.getAdminStats().then((stats) => {
+          if (stats) setLiveStats(stats);
+        });
+      }
     }
   }, [isAdmin, refreshOpportunities]);
 
@@ -129,8 +137,30 @@ export default function AdminPage() {
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }, [opportunities, showArchived, listFilter]);
 
-  const chartData = granularity === "daily" ? DAILY_SERIES : MONTHLY_SERIES;
+  const chartData = useMemo(() => {
+    if (liveStats) {
+      const source =
+        granularity === "daily"
+          ? liveStats.dailySignups
+          : liveStats.monthlySignups;
+      const activeCutoff = Math.max(0, source.length - (granularity === "daily" ? 3 : 1));
+      return source.map((pt, idx) => ({
+        label: pt.label,
+        value: pt.value,
+        active: idx >= activeCutoff,
+      }));
+    }
+    return granularity === "daily" ? DAILY_SERIES : MONTHLY_SERIES;
+  }, [liveStats, granularity]);
+
   const maxChartVal = Math.max(...chartData.map((d) => d.value), 1);
+  const periodTotal = chartData.reduce((acc, d) => acc + d.value, 0);
+  const peakPoint = chartData.reduce(
+    (best, d) => (d.value > best.value ? d : best),
+    chartData[0] ?? { label: "-", value: 0, active: false }
+  );
+  const periodAvg =
+    chartData.length > 0 ? Math.round(periodTotal / chartData.length) : 0;
 
   const toggleTrack = (trackId: TrackId) => {
     setForm((prev) => {
@@ -378,64 +408,110 @@ export default function AdminPage() {
             mobileTab === "analytics" ? "grid" : "hidden lg:grid"
           }`}
         >
-          {/* Monthly Visitors */}
+          {/* KPI 1: Total Students / Monthly Visitors */}
           <article className="flex h-full flex-col justify-between gap-3 rounded-xl border border-light-outline-variant/70 bg-light-surface p-6 shadow-xs">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-light-on-surface-variant">
                 <Icon name="monitoring" size={16} className="text-light-primary" />
                 <span className="text-xs font-semibold">
-                  {isId ? "Pengunjung Bulanan" : "Monthly Visitors"}
+                  {liveStats
+                    ? isId
+                      ? "Mahasiswa Terdaftar"
+                      : "Registered Students"
+                    : isId
+                      ? "Pengunjung Bulanan"
+                      : "Monthly Visitors"}
                 </span>
               </div>
               <span className="rounded-full bg-light-surface-variant px-2.5 py-0.5 text-xs font-semibold text-light-primary tabular-nums">
-                +18,4%
+                {liveStats ? "Live DB" : "+18,4%"}
               </span>
             </div>
             <div className="flex items-baseline justify-between gap-2">
               <span className="font-display text-[38px] font-semibold leading-none text-light-on-surface tabular-nums">
-                18.420
+                {liveStats
+                  ? liveStats.totalStudents.toLocaleString("id-ID")
+                  : "18.420"}
               </span>
               <span className="text-xs text-light-on-surface-variant">
-                Desember 2026
+                {liveStats
+                  ? isId
+                    ? "Total akun aktif"
+                    : "Total accounts"
+                  : "Desember 2026"}
               </span>
             </div>
             <div className="flex items-center justify-between border-t border-light-outline-variant/50 pt-2.5 text-xs">
               <span className="text-light-on-surface-variant">
-                {isId ? "Bulan lalu: 15.560" : "Last month: 15,560"}
+                {liveStats
+                  ? isId
+                    ? `Draf kuis aktif: ${liveStats.activeDrafts}`
+                    : `Active drafts: ${liveStats.activeDrafts}`
+                  : isId
+                    ? "Bulan lalu: 15.560"
+                    : "Last month: 15,560"}
               </span>
               <span className="font-mono font-semibold text-light-primary tabular-nums">
-                11.240 {isId ? "unik" : "unique"}
+                {liveStats
+                  ? isId
+                    ? "Supabase RLS"
+                    : "Supabase RLS"
+                  : `11.240 ${isId ? "unik" : "unique"}`}
               </span>
             </div>
           </article>
 
-          {/* Daily Visitors */}
+          {/* KPI 2: Completed Assessments / Daily Visitors */}
           <article className="flex h-full flex-col justify-between gap-3 rounded-xl border border-light-outline-variant/70 bg-light-surface p-6 shadow-xs">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-light-on-surface-variant">
                 <Icon name="bolt" size={16} className="text-light-secondary" />
                 <span className="text-xs font-semibold">
-                  {isId ? "Pengunjung Harian" : "Daily Visitors"}
+                  {liveStats
+                    ? isId
+                      ? "Asesmen 45 Skenario"
+                      : "Completed Assessments"
+                    : isId
+                      ? "Pengunjung Harian"
+                      : "Daily Visitors"}
                 </span>
               </div>
               <span className="rounded-full bg-light-secondary-container px-2.5 py-0.5 text-xs font-semibold text-light-on-secondary-container tabular-nums">
-                +9,2%
+                {liveStats
+                  ? `${liveStats.totalStudents > 0 ? Math.round((liveStats.completedAssessments / liveStats.totalStudents) * 100) : 0}%`
+                  : "+9,2%"}
               </span>
             </div>
             <div className="flex items-baseline justify-between gap-2">
               <span className="font-display text-[38px] font-semibold leading-none text-light-on-surface tabular-nums">
-                642
+                {liveStats
+                  ? liveStats.completedAssessments.toLocaleString("id-ID")
+                  : "642"}
               </span>
               <span className="text-xs text-light-on-surface-variant">
-                {isId ? "Hari ini · 04 Des" : "Today · Dec 04"}
+                {liveStats
+                  ? isId
+                    ? "Pohon selesai"
+                    : "Trees generated"
+                  : isId
+                    ? "Hari ini · 04 Des"
+                    : "Today · Dec 04"}
               </span>
             </div>
             <div className="flex items-center justify-between border-t border-light-outline-variant/50 pt-2.5 text-xs">
               <span className="text-light-on-surface-variant">
-                {isId ? "Rata-rata 14 hari: 588" : "14-day avg: 588"}
+                {liveStats
+                  ? isId
+                    ? `Arsip program: ${liveStats.archivedOpportunities}`
+                    : `Archived programs: ${liveStats.archivedOpportunities}`
+                  : isId
+                    ? "Rata-rata 14 hari: 588"
+                    : "14-day avg: 588"}
               </span>
               <span className="font-mono font-semibold text-light-secondary tabular-nums">
-                384 {isId ? "kuis" : "quizzes"}
+                {liveStats
+                  ? `${liveStats.completedAssessments} ${isId ? "laporan" : "reports"}`
+                  : `384 ${isId ? "kuis" : "quizzes"}`}
               </span>
             </div>
           </article>
@@ -532,15 +608,21 @@ export default function AdminPage() {
                   {isId ? "Total Periode" : "Period Total"}
                 </p>
                 <p className="mt-0.5 text-lg font-semibold text-light-on-surface tabular-nums">
-                  {granularity === "daily" ? "5.890" : "81.850"}
+                  {periodTotal.toLocaleString("id-ID")}
                 </p>
               </div>
               <div>
                 <p className="text-[11px] text-light-on-surface-variant">
-                  {isId ? "Puncak Kunjungan" : "Peak Traffic"}
+                  {liveStats
+                    ? isId
+                      ? "Puncak Pendaftaran"
+                      : "Peak Signups"
+                    : isId
+                      ? "Puncak Kunjungan"
+                      : "Peak Traffic"}
                 </p>
                 <p className="mt-0.5 text-lg font-semibold text-light-primary tabular-nums">
-                  {granularity === "daily" ? "695 (02 Des)" : "18.420 (Des)"}
+                  {peakPoint.value.toLocaleString("id-ID")} ({peakPoint.label})
                 </p>
               </div>
               <div>
@@ -548,7 +630,14 @@ export default function AdminPage() {
                   {isId ? "Rata-rata" : "Average"}
                 </p>
                 <p className="mt-0.5 text-lg font-semibold text-light-on-surface tabular-nums">
-                  {granularity === "daily" ? "589 / hari" : "13.642 / bln"}
+                  {periodAvg.toLocaleString("id-ID")}{" "}
+                  {granularity === "daily"
+                    ? isId
+                      ? "/ hari"
+                      : "/ day"
+                    : isId
+                      ? "/ bln"
+                      : "/ mo"}
                 </p>
               </div>
             </div>

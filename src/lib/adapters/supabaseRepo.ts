@@ -1,15 +1,21 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { User } from "@supabase/supabase-js";
 import { INITIAL_OPPORTUNITIES } from "@/data/opportunities";
+import type { DashboardTodoItem } from "@/lib/localExtras";
 import type {
+  AdminDashboardStats,
+  AdminTimePoint,
   LegitRepository,
   RegisterStudentInput,
   UpsertOpportunityInput,
 } from "@/lib/repo";
+import { getSupabaseClient } from "@/lib/supabaseClient";
 import type {
+  ChoiceLetter,
   DimensionCode,
   DimensionScoreEntry,
   OpportunityCategory,
   OpportunityListing,
+  QuizDraft,
   QuizResult,
   RepoResult,
   StudentUser,
@@ -40,6 +46,23 @@ interface QuizResultRow {
   completed_at: string;
 }
 
+interface QuizDraftRow {
+  user_id: string;
+  answers: Record<string, ChoiceLetter>;
+  position: number;
+  updated_at: string;
+}
+
+interface TodoRow {
+  id: string;
+  user_id: string;
+  title: string;
+  subtitle: string;
+  due_label: string;
+  completed: boolean;
+  created_at: string;
+}
+
 interface OpportunityRow {
   id: string;
   title_id: string;
@@ -55,6 +78,16 @@ interface OpportunityRow {
   registration_url: string;
   is_archived: boolean;
   created_at: string;
+}
+
+interface AdminStatsRpcPayload {
+  total_students?: number;
+  completed_assessments?: number;
+  active_drafts?: number;
+  active_opportunities?: number;
+  archived_opportunities?: number;
+  daily_signups?: AdminTimePoint[];
+  monthly_signups?: AdminTimePoint[];
 }
 
 function mapProfile(row: ProfileRow): StudentUser {
@@ -108,19 +141,54 @@ function mapOpportunity(row: OpportunityRow): OpportunityListing {
   };
 }
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 export function createSupabaseRepo(): LegitRepository {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
-  const client: SupabaseClient = createClient(url, anonKey);
+  const client = getSupabaseClient();
+  if (!client) {
+    throw new Error("Supabase environment variables are missing.");
+  }
 
   async function fetchProfile(userId: string): Promise<StudentUser | null> {
-    const { data, error } = await client
+    const { data, error } = await client!
       .from("profiles")
       .select("id, name, email, university, semester, role, created_at")
       .eq("id", userId)
       .maybeSingle<ProfileRow>();
     if (error || !data) return null;
     return mapProfile(data);
+  }
+
+  async function ensureProfileForAuthUser(authUser: User): Promise<StudentUser | null> {
+    const existing = await fetchProfile(authUser.id);
+    if (existing) return existing;
+
+    const meta = (authUser.user_metadata ?? {}) as Record<string, unknown>;
+    const resolvedName =
+      (typeof meta.name === "string" && meta.name.trim()) ||
+      (typeof meta.full_name === "string" && meta.full_name.trim()) ||
+      (authUser.email ? authUser.email.split("@")[0] : "Mahasiswa Hukum");
+
+    const { data: row, error } = await client!
+      .from("profiles")
+      .upsert({
+        id: authUser.id,
+        name: resolvedName,
+        email: (authUser.email ?? "").toLowerCase(),
+        university:
+          typeof meta.university === "string" ? meta.university.trim() : "",
+        semester:
+          typeof meta.semester === "string" && meta.semester.trim()
+            ? meta.semester.trim()
+            : "1",
+        role: "student" as const,
+      })
+      .select("id, name, email, university, semester, role, created_at")
+      .single<ProfileRow>();
+
+    if (error || !row) return null;
+    return mapProfile(row);
   }
 
   return {
@@ -131,7 +199,7 @@ export function createSupabaseRepo(): LegitRepository {
         data: { session },
       } = await client.auth.getSession();
       if (!session?.user) return null;
-      return fetchProfile(session.user.id);
+      return ensureProfileForAuthUser(session.user);
     },
 
     async registerStudent(
@@ -148,6 +216,13 @@ export function createSupabaseRepo(): LegitRepository {
       const { data: authData, error: authErr } = await client.auth.signUp({
         email,
         password: input.password,
+        options: {
+          data: {
+            name: input.name.trim(),
+            university: input.university.trim(),
+            semester: input.semester.trim(),
+          },
+        },
       });
 
       if (authErr || !authData.user) {
@@ -158,26 +233,26 @@ export function createSupabaseRepo(): LegitRepository {
         return { ok: false, code: "network_error", message: authErr?.message };
       }
 
-      const profilePayload = {
-        id: authData.user.id,
-        name: input.name.trim(),
-        email,
-        university: input.university.trim(),
-        semester: input.semester.trim(),
-        role: "student" as const,
-      };
-
-      const { data: row, error: profErr } = await client
-        .from("profiles")
-        .upsert(profilePayload)
-        .select("id, name, email, university, semester, role, created_at")
-        .single<ProfileRow>();
-
-      if (profErr || !row) {
-        return { ok: false, code: "network_error", message: profErr?.message };
+      // If email confirmation is enabled in Supabase Auth settings, session is null until verified
+      if (!authData.session) {
+        return {
+          ok: false,
+          code: "network_error",
+          message:
+            "Akun berhasil dibuat! Cek inbox email kamu untuk verifikasi sebelum masuk.",
+        };
       }
 
-      return { ok: true, data: mapProfile(row) };
+      const profile = await ensureProfileForAuthUser(authData.user);
+      if (!profile) {
+        return {
+          ok: false,
+          code: "network_error",
+          message: "Akun dibuat tetapi gagal memuat profil. Silakan coba masuk kembali.",
+        };
+      }
+
+      return { ok: true, data: profile };
     },
 
     async login(
@@ -191,7 +266,7 @@ export function createSupabaseRepo(): LegitRepository {
       if (error || !data.user) {
         return { ok: false, code: "invalid_credentials" };
       }
-      const profile = await fetchProfile(data.user.id);
+      const profile = await ensureProfileForAuthUser(data.user);
       if (!profile) {
         return { ok: false, code: "invalid_credentials" };
       }
@@ -231,6 +306,82 @@ export function createSupabaseRepo(): LegitRepository {
       return { ok: true, data: result };
     },
 
+    async getQuizDraft(userId: string): Promise<QuizDraft | null> {
+      const { data, error } = await client
+        .from("quiz_drafts")
+        .select("user_id, answers, position, updated_at")
+        .eq("user_id", userId)
+        .maybeSingle<QuizDraftRow>();
+      if (error || !data) return null;
+
+      const numericAnswers: Record<number, ChoiceLetter> = {};
+      for (const [k, v] of Object.entries(data.answers ?? {})) {
+        const idx = Number(k);
+        if (
+          Number.isInteger(idx) &&
+          (v === "A" || v === "B" || v === "C" || v === "D")
+        ) {
+          numericAnswers[idx] = v;
+        }
+      }
+      return {
+        answers: numericAnswers,
+        position: data.position,
+        updatedAt: data.updated_at,
+      };
+    },
+
+    async saveQuizDraft(userId: string, draft: QuizDraft): Promise<void> {
+      await client.from("quiz_drafts").upsert({
+        user_id: userId,
+        answers: draft.answers,
+        position: Math.min(Math.max(draft.position, 0), 44),
+        updated_at: draft.updatedAt,
+      });
+    },
+
+    async clearQuizDraft(userId: string): Promise<void> {
+      await client.from("quiz_drafts").delete().eq("user_id", userId);
+    },
+
+    async listTodos(userId: string): Promise<DashboardTodoItem[]> {
+      const { data, error } = await client
+        .from("user_todos")
+        .select("id, user_id, title, subtitle, due_label, completed, created_at")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .returns<TodoRow[]>();
+      if (error || !data) return [];
+      return data.map((row) => ({
+        id: row.id,
+        title: row.title,
+        subtitle: row.subtitle,
+        dueLabel: row.due_label,
+        completed: row.completed,
+      }));
+    },
+
+    async upsertTodo(userId: string, todo: DashboardTodoItem): Promise<void> {
+      const validId = UUID_RE.test(todo.id) ? todo.id : undefined;
+      await client.from("user_todos").upsert({
+        ...(validId ? { id: validId } : {}),
+        user_id: userId,
+        title: todo.title,
+        subtitle: todo.subtitle,
+        due_label: todo.dueLabel,
+        completed: todo.completed,
+      });
+    },
+
+    async deleteTodo(userId: string, todoId: string): Promise<void> {
+      if (!UUID_RE.test(todoId)) return;
+      await client
+        .from("user_todos")
+        .delete()
+        .eq("id", todoId)
+        .eq("user_id", userId);
+    },
+
     async listOpportunities(
       includeArchived = false
     ): Promise<OpportunityListing[]> {
@@ -258,7 +409,7 @@ export function createSupabaseRepo(): LegitRepository {
         return { ok: false, code: "unauthorized" };
       }
       const rowPayload = {
-        ...(input.id ? { id: input.id } : {}),
+        ...(input.id && UUID_RE.test(input.id) ? { id: input.id } : {}),
         title_id: input.title.id,
         title_en: input.title.en,
         summary_id: input.summary.id,
@@ -313,6 +464,21 @@ export function createSupabaseRepo(): LegitRepository {
         return { ok: false, code: "network_error", message: error?.message };
       }
       return { ok: true, data: mapOpportunity(data) };
+    },
+
+    async getAdminStats(): Promise<AdminDashboardStats | null> {
+      const { data, error } = await client.rpc("get_admin_dashboard_stats");
+      if (error || !data) return null;
+      const payload = data as AdminStatsRpcPayload;
+      return {
+        totalStudents: payload.total_students ?? 0,
+        completedAssessments: payload.completed_assessments ?? 0,
+        activeDrafts: payload.active_drafts ?? 0,
+        activeOpportunities: payload.active_opportunities ?? 0,
+        archivedOpportunities: payload.archived_opportunities ?? 0,
+        dailySignups: payload.daily_signups ?? [],
+        monthlySignups: payload.monthly_signups ?? [],
+      };
     },
   };
 }

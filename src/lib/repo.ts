@@ -1,7 +1,9 @@
 import { createLocalRepo } from "@/lib/adapters/localRepo";
 import { createSupabaseRepo } from "@/lib/adapters/supabaseRepo";
+import type { DashboardTodoItem } from "@/lib/localExtras";
 import type {
   OpportunityListing,
+  QuizDraft,
   QuizResult,
   RepoResult,
   StudentUser,
@@ -20,6 +22,21 @@ export type UpsertOpportunityInput = Omit<
   "id" | "createdAt"
 > & { id?: string };
 
+export interface AdminTimePoint {
+  label: string;
+  value: number;
+}
+
+export interface AdminDashboardStats {
+  totalStudents: number;
+  completedAssessments: number;
+  activeDrafts: number;
+  activeOpportunities: number;
+  archivedOpportunities: number;
+  dailySignups: AdminTimePoint[];
+  monthlySignups: AdminTimePoint[];
+}
+
 export interface LegitRepository {
   readonly mode: "supabase" | "local";
   getSessionUser(): Promise<StudentUser | null>;
@@ -37,6 +54,14 @@ export interface LegitRepository {
     id: string,
     actor: StudentUser
   ): Promise<RepoResult<OpportunityListing>>;
+  // Optional cloud sync extensions (implemented by Supabase adapter)
+  getQuizDraft?(userId: string): Promise<QuizDraft | null>;
+  saveQuizDraft?(userId: string, draft: QuizDraft): Promise<void>;
+  clearQuizDraft?(userId: string): Promise<void>;
+  listTodos?(userId: string): Promise<DashboardTodoItem[]>;
+  upsertTodo?(userId: string, todo: DashboardTodoItem): Promise<void>;
+  deleteTodo?(userId: string, todoId: string): Promise<void>;
+  getAdminStats?(): Promise<AdminDashboardStats | null>;
 }
 
 export function isCloudBackendConfigured(): boolean {

@@ -32,7 +32,7 @@ import {
   type UpsertOpportunityInput,
 } from "@/lib/repo";
 import { calculatePohonKarierResult } from "@/lib/scoring";
-import { createClient } from "@supabase/supabase-js";
+import { getSupabaseClient } from "@/lib/supabaseClient";
 import type {
   ChoiceLetter,
   Locale,
@@ -134,9 +134,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       let profiles = loadDeviceProfiles();
 
       if (user) {
-        latest = await repo.getLatestResult(user.id);
-        draft = loadQuizDraft(user.id);
-        userTodos = loadUserTodos(user.id);
+        const [latestRes, cloudDraft, cloudTodos] = await Promise.all([
+          repo.getLatestResult(user.id),
+          repo.getQuizDraft ? repo.getQuizDraft(user.id) : Promise.resolve(null),
+          repo.listTodos ? repo.listTodos(user.id) : Promise.resolve(null),
+        ]);
+        latest = latestRes;
+        const localDraft = loadQuizDraft(user.id);
+        if (cloudDraft && localDraft) {
+          draft =
+            cloudDraft.updatedAt >= localDraft.updatedAt ? cloudDraft : localDraft;
+        } else {
+          draft = cloudDraft ?? localDraft;
+        }
+        if (draft) {
+          saveQuizDraft(user.id, draft);
+        }
+
+        const localTodos = loadUserTodos(user.id);
+        userTodos =
+          cloudTodos && cloudTodos.length > 0 ? cloudTodos : localTodos;
         profiles = upsertDeviceProfile(user, {
           primaryTreeId: latest?.primaryTreeId,
           matchPercentage: latest?.ranking[0]?.percentage,
@@ -176,9 +193,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const hydrateUserSession = useCallback(async (user: StudentUser) => {
     const repo = getLegitRepo();
-    const latest = await repo.getLatestResult(user.id);
-    const draft = loadQuizDraft(user.id);
-    const userTodos = loadUserTodos(user.id);
+    const [latest, cloudDraft, cloudTodos] = await Promise.all([
+      repo.getLatestResult(user.id),
+      repo.getQuizDraft ? repo.getQuizDraft(user.id) : Promise.resolve(null),
+      repo.listTodos ? repo.listTodos(user.id) : Promise.resolve(null),
+    ]);
+    const localDraft = loadQuizDraft(user.id);
+    const draft =
+      cloudDraft && localDraft
+        ? cloudDraft.updatedAt >= localDraft.updatedAt
+          ? cloudDraft
+          : localDraft
+        : (cloudDraft ?? localDraft);
+    if (draft) {
+      saveQuizDraft(user.id, draft);
+    }
+    const localTodos = loadUserTodos(user.id);
+    const userTodos =
+      cloudTodos && cloudTodos.length > 0 ? cloudTodos : localTodos;
     const profiles = upsertDeviceProfile(user, {
       primaryTreeId: latest?.primaryTreeId,
       matchPercentage: latest?.ranking[0]?.percentage,
@@ -191,6 +223,30 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setDeviceProfiles(profiles);
     setRestricted(isStorageRestricted());
   }, []);
+
+  // Keep React session synced with Supabase Auth (handles Google OAuth redirects & token refreshes)
+  useEffect(() => {
+    if (!isCloudMode) return;
+    const sb = getSupabaseClient();
+    if (!sb) return;
+    const {
+      data: { subscription },
+    } = sb.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_IN") {
+        void getLegitRepo()
+          .getSessionUser()
+          .then((u) => {
+            if (u) void hydrateUserSession(u);
+          });
+      } else if (event === "SIGNED_OUT") {
+        setCurrentUser(null);
+        setSavedResult(null);
+        setQuizDraft(null);
+        setTodos([]);
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, [isCloudMode, hydrateUserSession]);
 
   const registerStudent = useCallback(
     async (payload: RegisterStudentInput): Promise<RepoResult<StudentUser>> => {
@@ -220,9 +276,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     RepoResult<StudentUser | null>
   > => {
     if (isCloudBackendConfigured()) {
-      const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-      const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
-      const client = createClient(url, anonKey);
+      const client = getSupabaseClient();
+      if (!client) {
+        return { ok: false, code: "network_error", message: "Supabase client unavailable." };
+      }
       const redirectTo =
         typeof window !== "undefined"
           ? `${window.location.origin}/dashboard`
@@ -281,6 +338,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       saveQuizDraft(currentUser.id, next);
       setQuizDraft(next);
       setRestricted(isStorageRestricted());
+      const repo = getLegitRepo();
+      if (repo.saveQuizDraft) {
+        void repo.saveQuizDraft(currentUser.id, next);
+      }
     },
     [currentUser]
   );
@@ -289,6 +350,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!currentUser) return;
     clearDraftFromStorage(currentUser.id);
     setQuizDraft(null);
+    const repo = getLegitRepo();
+    if (repo.clearQuizDraft) {
+      void repo.clearQuizDraft(currentUser.id);
+    }
   }, [currentUser]);
 
   const completeAssessment = useCallback(
@@ -300,6 +365,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const repo = getLegitRepo();
       const saveRes = await repo.saveLatestResult(result);
       clearDraftFromStorage(currentUser.id);
+      if (repo.clearQuizDraft) {
+        void repo.clearQuizDraft(currentUser.id);
+      }
       setQuizDraft(null);
       setSavedResult(result);
       setPendingResultSync(!saveRes.ok);
@@ -359,13 +427,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const toggleTodo = useCallback(
     (id: string) => {
       if (!currentUser) return;
+      let updatedItem: DashboardTodoItem | null = null;
       setTodos((prev) => {
-        const next = prev.map((item) =>
-          item.id === id ? { ...item, completed: !item.completed } : item
-        );
+        const next = prev.map((item) => {
+          if (item.id === id) {
+            updatedItem = { ...item, completed: !item.completed };
+            return updatedItem;
+          }
+          return item;
+        });
         saveUserTodos(currentUser.id, next);
         return next;
       });
+      const repo = getLegitRepo();
+      if (updatedItem && repo.upsertTodo) {
+        void repo.upsertTodo(currentUser.id, updatedItem);
+      }
     },
     [currentUser]
   );
@@ -373,20 +450,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const addTodo = useCallback(
     (title: string, subtitle: string, dueLabel = "Baru") => {
       if (!currentUser || !title.trim()) return;
+      const newId =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `todo_${Date.now()}`;
+      const created: DashboardTodoItem = {
+        id: newId,
+        title: title.trim(),
+        subtitle: subtitle.trim() || "Peluang Terdaftar",
+        dueLabel,
+        completed: false,
+      };
       setTodos((prev) => {
-        const next: DashboardTodoItem[] = [
-          {
-            id: `todo_${Date.now()}`,
-            title: title.trim(),
-            subtitle: subtitle.trim() || "Peluang Terdaftar",
-            dueLabel,
-            completed: false,
-          },
-          ...prev,
-        ];
+        const next: DashboardTodoItem[] = [created, ...prev];
         saveUserTodos(currentUser.id, next);
         return next;
       });
+      const repo = getLegitRepo();
+      if (repo.upsertTodo) {
+        void repo.upsertTodo(currentUser.id, created);
+      }
     },
     [currentUser]
   );
@@ -399,6 +482,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         saveUserTodos(currentUser.id, next);
         return next;
       });
+      const repo = getLegitRepo();
+      if (repo.deleteTodo) {
+        void repo.deleteTodo(currentUser.id, id);
+      }
     },
     [currentUser]
   );
