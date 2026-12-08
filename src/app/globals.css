@@ -1,0 +1,102 @@
+@import "tailwindcss";
+@import "../styles/motion-tokens.css";
+
+@theme inline {
+  /* Brand tokens */
+  --color-tunas-leaf: #3E6B30;
+  --color-tunas-book: #B84A27;
+  --color-tunas-gold: #C98A2C;
+  --color-tunas-cream: #FAF4DF;
+
+  /* Light semantic palette (Tunas Botanical Editorial) */
+  --color-light-primary: #26521A;
+  --color-light-on-primary: #FFFFFF;
+  --color-light-primary-container: #3E6B30;
+  --color-light-on-primary-container: #FFFFFF;
+  --color-light-secondary: #A53C1A;
+  --color-light-on-secondary: #FFFFFF;
+  --color-light-secondary-container: #FFEDE8;
+  --color-light-on-secondary-container: #6E1B00;
+  --color-light-tertiary: #664000;
+  --color-light-on-tertiary: #FFFFFF;
+  --color-light-tertiary-container: #FFEEDD;
+  --color-light-on-tertiary-container: #462B00;
+  --color-light-error: #BA1A1A;
+  --color-light-on-error: #FFFFFF;
+  --color-light-error-container: #FFDAD6;
+  --color-light-on-error-container: #93000A;
+  --color-light-background: #FFFFFF;
+  --color-light-on-background: #1E1B16;
+  --color-light-surface: #FFFFFF;
+  --color-light-surface-dim: #EFECE6;
+  --color-light-surface-bright: #FFFFFF;
+  --color-light-surface-container-lowest: #FFFFFF;
+  --color-light-surface-container-low: #FAF8F5;
+  --color-light-surface-container: #F4F1EA;
+  --color-light-surface-container-high: #EEE9DF;
+  --color-light-surface-container-highest: #E8E2D9;
+  --color-light-on-surface: #1E1B16;
+  --color-light-surface-variant: #E6ECE1;
+  --color-light-on-surface-variant: #42493E;
+  --color-light-outline: #72796D;
+  --color-light-outline-variant: #D5DBD0;
+  --color-light-inverse-surface: #33302A;
+  --color-light-inverse-on-surface: #F6F0E7;
+  --color-light-inverse-primary: #A1D48D;
+
+  /* Typography */
+  --font-display: var(--font-crimson-pro), Georgia, serif;
+  --font-headline: var(--font-crimson-pro), Georgia, serif;
+  --font-serif-accent: var(--font-lora), Georgia, serif;
+  --font-script: var(--font-caveat), cursive;
+  --font-title: var(--font-recursive), system-ui, sans-serif;
+  --font-body: var(--font-recursive), system-ui, sans-serif;
+  --font-label: var(--font-recursive), system-ui, sans-serif;
+  --font-mono: var(--font-spline-mono), ui-monospace, monospace;
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-DEFAULT: 12px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-full: 9999px;
+
+  /* Ambient warm shadow */
+  --shadow-botanical: 0 12px 32px -8px rgba(30, 27, 22, 0.08);
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: #FFFFFF;
+  color: #1E1B16;
+}
+
+body {
+  font-family: var(--font-recursive), system-ui, -apple-system, sans-serif;
+  font-variation-settings: "MONO" 0, "CASL" 0, "CRSV" 0.5;
+  background-color: #FFFFFF;
+  color: #1E1B16;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.editorial-grid-bg {
+  background-image: linear-gradient(
+    to right,
+    rgba(213, 219, 208, 0.35) 1px,
+    transparent 1px
+  );
+  background-size: 20% 100%;
+}
+
+/* Custom warm focus ring */
+:focus-visible {
+  outline: 2px solid #26521A;
+  outline-offset: 2px;
+}

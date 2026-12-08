@@ -1,0 +1,172 @@
+/* Legit (Pohon Karier Hukum) — Motion Tokens & Composite-Only Keyframes
+   Derived from DESIGN.md & MOTION_PLAN.md.
+   Hard rule: Animate transform & opacity only. Never transition: all. */
+
+:root {
+  --motion-state-change: 120ms;
+  --motion-surface-enter: 280ms;
+  --motion-surface-exit: 160ms;
+  --motion-tree-grow: 360ms;
+  --motion-quiz-step: 150ms;
+
+  --ease-out-ui: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in-exit: cubic-bezier(0.3, 0, 1, 1);
+  --ease-tree-grow: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-ambient: cubic-bezier(0.45, 0.05, 0.55, 0.95);
+}
+
+/* Route entrance — off-main-thread CSS animation; uses backwards fill so no lingering transform traps position:fixed descendants */
+.legit-route-enter {
+  animation: legit-route-enter 180ms var(--ease-out-ui) backwards;
+}
+
+@keyframes legit-route-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Form validation Shake / Wiggle — composite transform only */
+.legit-shake {
+  animation: legit-shake 280ms ease-out;
+}
+
+@keyframes legit-shake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-6px, 0, 0); }
+  45% { transform: translate3d(6px, 0, 0); }
+  70% { transform: translate3d(-4px, 0, 0); }
+  88% { transform: translate3d(4px, 0, 0); }
+}
+
+/* CSS Grid Accordion / Collapse (Section 3 detail panel & Report 13-tree list) */
+.legit-accordion {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 240ms var(--ease-out-ui), opacity 200ms var(--ease-out-ui);
+}
+
+.legit-accordion[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.legit-accordion > div {
+  overflow: hidden;
+}
+
+/* Signature Moment B: Dashboard Pengguna Top Banner Water-and-Light Wave
+   100% GPU compositor (opacity + translate3d), zero filter:brightness(), auto-pauses off-screen */
+.dashboard-banner {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.dashboard-banner__light-pulse,
+.dashboard-banner__water-wave {
+  position: absolute;
+  inset: -12%;
+  pointer-events: none;
+}
+
+.dashboard-banner__light-pulse {
+  background: radial-gradient(
+    ellipse 65% 70% at 68% 22%,
+    rgba(250, 244, 223, 0.55) 0%,
+    rgba(161, 212, 141, 0.22) 48%,
+    transparent 78%
+  );
+  mix-blend-mode: soft-light;
+  animation: tunas-light-breathe 7s var(--ease-ambient) infinite alternate;
+}
+
+.dashboard-banner__water-wave {
+  width: 160%;
+  left: -30%;
+  background: linear-gradient(
+    112deg,
+    transparent 18%,
+    rgba(255, 255, 255, 0.16) 36%,
+    rgba(250, 244, 223, 0.26) 48%,
+    rgba(255, 255, 255, 0.08) 60%,
+    transparent 78%
+  );
+  mix-blend-mode: overlay;
+  animation: tunas-water-wave 10.5s var(--ease-ambient) infinite alternate;
+}
+
+.dashboard-banner[data-paused="true"] .dashboard-banner__light-pulse,
+.dashboard-banner[data-paused="true"] .dashboard-banner__water-wave {
+  animation-play-state: paused;
+}
+
+@keyframes tunas-light-breathe {
+  from { opacity: 0.14; }
+  to   { opacity: 0.52; }
+}
+
+@keyframes tunas-water-wave {
+  from { transform: translate3d(-14%, -3%, 0) scale(1); opacity: 0.35; }
+  to   { transform: translate3d(14%, 3%, 0) scale(1.05); opacity: 0.68; }
+}
+
+/* Soft botanical radial mask for Career Tree illustrations */
+.tree-radial-mask {
+  mask-image: radial-gradient(closest-side, black 68%, transparent 100%);
+  -webkit-mask-image: radial-gradient(closest-side, black 68%, transparent 100%);
+}
+
+/* Editorial Footer Kinetic Wordmark Marquee — 100% GPU compositor translate3d, auto-pauses off-screen */
+@keyframes legit-footer-marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.legit-footer-marquee {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: legit-footer-marquee 34s linear infinite;
+}
+
+.legit-footer-marquee[data-paused="true"] {
+  animation-play-state: paused;
+}
+
+/* Reduced Motion — respect OS preference across all CSS animations & transitions */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-state-change: 1ms;
+    --motion-surface-enter: 1ms;
+    --motion-surface-exit: 1ms;
+    --motion-tree-grow: 1ms;
+    --motion-quiz-step: 1ms;
+  }
+
+  .legit-route-enter,
+  .legit-shake {
+    animation: none;
+  }
+
+  .dashboard-banner__light-pulse,
+  .dashboard-banner__water-wave {
+    animation: none;
+    opacity: 0.22;
+  }
+
+  .legit-footer-marquee {
+    animation: none;
+    transform: translate3d(0, 0, 0);
+  }
+}
