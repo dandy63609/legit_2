@@ -11,6 +11,38 @@ import { TreeVisual } from "@/components/ui/TreeVisual";
 const ARC_STEP_DEG = 21;
 const ARC_RADIUS_PX = 380;
 
+const TRAILING_STOPWORDS = new Set([
+  "dan",
+  "di",
+  "ke",
+  "dari",
+  "yang",
+  "dengan",
+  "untuk",
+  "pada",
+  "dalam",
+  "serta",
+  "atau",
+  "and",
+  "in",
+  "on",
+  "of",
+  "to",
+  "for",
+  "with",
+]);
+
+function formatShortTrait(trait: string): string {
+  const words = trait.trim().split(/\s+/).slice(0, 3);
+  while (
+    words.length > 1 &&
+    TRAILING_STOPWORDS.has(words[words.length - 1].toLowerCase())
+  ) {
+    words.pop();
+  }
+  return words.join(" ");
+}
+
 export function CareerTreeWheelSection() {
   const { locale } = useApp();
   const [activeIndex, setActiveIndex] = useState(0);
@@ -61,43 +93,43 @@ export function CareerTreeWheelSection() {
       id="profesi"
       className="overflow-hidden border-b border-light-outline-variant bg-light-background pt-16 lg:pt-20"
     >
-      {/* Header */}
-      <div className="mx-auto max-w-5xl px-4 text-center sm:px-6">
-        <span className="font-mono text-[11px] font-medium tracking-widest text-light-primary uppercase">
+      {/* Header — Quiet sans instruction so the monumental tree specimen leads */}
+      <div className="mx-auto max-w-xl px-4 text-center sm:px-6">
+        <span className="font-mono text-[11px] font-medium tracking-[0.16em] text-light-primary uppercase">
           {locale === "id"
             ? "Peta 16 Pohon Karier Hukum"
             : "Map of 16 Legal Career Trees"}
         </span>
-        <h2 className="mt-2 font-display text-[30px] font-bold leading-tight text-light-on-surface sm:text-[40px]">
+        <h2 className="mt-2 font-body text-[15px] font-normal leading-relaxed text-light-on-surface-variant sm:text-[17px]">
           {locale === "id"
             ? "Putar cakrawala di bawah untuk memilih pohonmu"
             : "Spin the horizon below to explore your career tree"}
         </h2>
       </div>
 
-      {/* Middle Stage: Minimalist Hierarchy */}
+      {/* Middle Stage: Plan A — Botanical Specimen Gallery Hierarchy */}
       <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-8 px-5 py-10 lg:grid-cols-12 lg:px-6">
-        {/* Left: Tree Name + Role + Key Trait Chips */}
+        {/* Left: Monumental Serif Tree Name + Crisp Sans Profession + Trait Chips */}
         <div className="flex flex-col items-center gap-2.5 text-center lg:col-span-4 lg:items-start lg:text-left">
-          <h3 className="font-display text-[36px] font-bold leading-none text-light-on-surface sm:text-[46px]">
+          <h3 className="font-display text-[46px] font-medium leading-[0.98] tracking-[-0.025em] text-light-on-surface sm:text-[58px]">
             {tree.treeName[locale]}
           </h3>
-          <p className="text-[18px] font-semibold text-light-primary sm:text-[20px]">
+          <p className="pt-0.5 font-body text-[13px] font-semibold tracking-[0.08em] text-light-primary uppercase sm:text-[14px]">
             {tree.profession[locale]}
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-2 lg:justify-start">
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-2.5 lg:justify-start">
             {tree.strengths[locale].slice(0, 3).map((trait) => (
               <span
                 key={trait}
                 className="rounded-full bg-light-surface-container px-3 py-1 font-mono text-[11px] font-medium text-light-on-surface-variant"
               >
-                {trait.split(" ").slice(0, 3).join(" ")}
+                {formatShortTrait(trait)}
               </span>
             ))}
           </div>
         </div>
 
-        {/* Center: Soft Circular Feathered Tree + Reading Tunas (directional glide synced with wheel) */}
+        {/* Center: Transparent Botanical Cutout Tree + Reading Tunas (directional glide synced with wheel) */}
         <div className="flex items-center justify-center lg:col-span-4">
           <div className="relative flex items-center justify-center">
             <AnimatePresence mode="wait" custom={direction}>
@@ -125,9 +157,9 @@ export function CareerTreeWheelSection() {
           </div>
         </div>
 
-        {/* Right: Minimalist Summary + Expandable Detail Toggle */}
-        <div className="flex flex-col items-center gap-3.5 text-center lg:col-span-4 lg:items-start lg:text-left">
-          <p className="font-display text-[22px] font-semibold leading-snug text-light-on-surface sm:text-[26px]">
+        {/* Right: Clean Airy Sans Summary + Expandable Detail Toggle */}
+        <div className="flex flex-col items-center gap-4 text-center lg:col-span-4 lg:items-start lg:border-l lg:border-light-outline-variant/75 lg:pl-7 lg:text-left">
+          <p className="max-w-sm font-body text-[16px] font-normal leading-[1.65] text-light-on-surface-variant sm:text-[17.5px]">
             {tree.oneLineRole[locale]}
           </p>
 
@@ -272,12 +304,6 @@ export function CareerTreeWheelSection() {
               );
             })}
           </div>
-
-          <p className="font-mono text-[11px] text-light-outline">
-            {locale === "id"
-              ? "← Geser atau klik nama pohon untuk memutar cakrawala →"
-              : "← Drag or tap any tree to spin the horizon →"}
-          </p>
         </div>
       </div>
     </section>

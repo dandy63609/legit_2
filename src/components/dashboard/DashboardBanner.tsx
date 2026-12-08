@@ -102,12 +102,14 @@ export function DashboardBanner({
                 {primaryTree
                   ? isId
                     ? "Tahap Daun · 45/45 Selesai"
-                    : "Canopy Stage · 45/45 Done"
-                  : draftCount > 0
+                    : "Leaves Stage · 45/45 Done"
+                  : draftCount >= 16
                     ? isId
+                      ? `Tahap Batang · ${draftCount}/45`
+                      : `Trunk Stage · ${draftCount}/45`
+                    : isId
                       ? `Tahap Tunas · ${draftCount}/45`
-                      : `Sprout Stage · ${draftCount}/45`
-                    : `${user.university} · Sem ${user.semester}`}
+                      : `Sprout Stage · ${draftCount}/45`}
               </span>
             </div>
           </div>
@@ -172,9 +174,21 @@ export function DashboardBanner({
             })}
           </nav>
 
-          <span className="mb-2.5 hidden rounded-full border border-white/20 bg-black/40 px-4 py-2 text-xs font-medium text-white shadow-xs backdrop-blur-md sm:inline-flex">
-            {user.university} · Sem {user.semester}
-          </span>
+          <Link
+            href="/quiz?resume=1"
+            className="mb-2.5 inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-tunas-cream px-4 py-2 text-xs font-semibold text-light-primary shadow-md transition-[transform,background-color] duration-120 hover:bg-white active:scale-[0.97]"
+          >
+            <span>
+              {draftCount > 0 && !primaryTree
+                ? isId
+                  ? `Lanjutkan Kuesioner (${draftCount}/45)`
+                  : `Continue Quiz (${draftCount}/45)`
+                : isId
+                  ? "Lanjutkan Kuesioner"
+                  : "Continue Questionnaire"}
+            </span>
+            <Icon name="arrow_forward" size={14} />
+          </Link>
         </div>
       </div>
     </header>

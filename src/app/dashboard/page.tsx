@@ -305,7 +305,7 @@ function DashboardPageInner() {
                     </div>
 
                     <Link
-                      href={primaryTree ? "/result" : "/quiz"}
+                      href={primaryTree ? "/result" : "/quiz?resume=1"}
                       className="inline-flex items-center gap-1.5 rounded-full bg-light-primary px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition-[transform,background-color] duration-120 hover:bg-light-primary-container active:scale-[0.97]"
                     >
                       <span>

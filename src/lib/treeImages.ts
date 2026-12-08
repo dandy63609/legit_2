@@ -1,22 +1,22 @@
 import type { OpportunityCategory, TreeId } from "@/types/legit";
 
 export const TREE_IMAGE_MAP: Record<TreeId, string> = {
-  jati: "/images/tree_jati.jpg",
-  ulin: "/images/tree_ulin.jpg",
-  trembesi: "/images/tree_trembesi.jpg",
-  bakau: "/images/tree_bakau.jpg",
-  mahoni: "/images/tree_mahoni.jpg",
-  mangga: "/images/tree_mangga.jpg",
-  cemara: "/images/tree_cemara.jpg",
-  pinus: "/images/tree_pinus.jpg",
-  kenari: "/images/tree_kenari.jpg",
-  kayu_manis: "/images/tree_kayu_manis.jpg",
-  kelapa: "/images/tree_kelapa.jpg",
-  ketapang: "/images/tree_ketapang.jpg",
-  gaharu: "/images/tree_gaharu.jpg",
-  flamboyan: "/images/tree_flamboyan.jpg",
-  karet: "/images/tree_karet.jpg",
-  cendana: "/images/tree_cendana.jpg",
+  jati: "/images/tree_jati.png",
+  ulin: "/images/tree_ulin.png",
+  trembesi: "/images/tree_trembesi.png",
+  bakau: "/images/tree_bakau.png",
+  mahoni: "/images/tree_mahoni.png",
+  mangga: "/images/tree_mangga.png",
+  cemara: "/images/tree_cemara.png",
+  pinus: "/images/tree_pinus.png",
+  kenari: "/images/tree_kenari.png",
+  kayu_manis: "/images/tree_kayu_manis.png",
+  kelapa: "/images/tree_kelapa.png",
+  ketapang: "/images/tree_ketapang.png",
+  gaharu: "/images/tree_gaharu.png",
+  flamboyan: "/images/tree_flamboyan.png",
+  karet: "/images/tree_karet.png",
+  cendana: "/images/tree_cendana.png",
 };
 
 export const OPPORTUNITY_BANNER_IMAGES: readonly string[] = [

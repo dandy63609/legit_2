@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { Icon } from "@/components/ui/Icon";
+import { CampusCombobox } from "@/components/ui/CampusCombobox";
 import { Modal } from "@/components/ui/Modal";
 import { useApp } from "@/context/AppContext";
 import { TREE_MAP } from "@/data/trees";
@@ -37,7 +38,7 @@ export default function ProfilPage() {
   const [addOpen, setAddOpen] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [university, setUniversity] = useState("Fakultas Hukum");
+  const [university, setUniversity] = useState("");
   const [statusLabel, setStatusLabel] = useState("Mahasiswa Baru FH");
   const [semester, setSemester] = useState("5");
   const [password, setPassword] = useState("");
@@ -460,15 +461,20 @@ export default function ProfilPage() {
               htmlFor="add-univ"
               className="mb-1 block text-xs font-medium text-light-on-surface"
             >
-              {isId ? "Universitas / Fakultas" : "University"}
+              {isId ? "Nama Kampus" : "Campus / University"}
             </label>
-            <input
+            <CampusCombobox
               id="add-univ"
-              type="text"
               value={university}
-              onChange={(e) => setUniversity(e.target.value)}
-              className="w-full rounded-lg border border-light-outline-variant bg-light-surface-container-low px-3.5 py-2 text-sm text-light-on-surface focus:border-light-primary focus:bg-white focus:outline-none"
+              onChange={setUniversity}
+              locale={locale}
               required
+              placeholder={
+                isId
+                  ? "Cari kampus (cth. UI, UGM, UNAIR...)"
+                  : "Search campus (e.g. UI, UGM, UNAIR...)"
+              }
+              inputClassName="rounded-lg border border-light-outline-variant bg-light-surface-container-low px-3.5 py-2 text-sm text-light-on-surface focus:border-light-primary focus:bg-white focus:outline-none"
             />
           </div>
 

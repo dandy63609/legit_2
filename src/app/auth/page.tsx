@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { useApp } from "@/context/AppContext";
 import { Icon } from "@/components/ui/Icon";
+import { CampusCombobox } from "@/components/ui/CampusCombobox";
 import { HeroForestWindCanvas } from "@/components/landing/HeroForestWindCanvas";
 import { EASE_UI, SPRING_TUNAS_POP } from "@/lib/motion";
 import type { RepoErrorCode } from "@/types/legit";
@@ -179,9 +180,9 @@ function AuthPageInner() {
   };
 
   return (
-    <div className="legit-route-enter relative min-h-screen overflow-hidden bg-light-background">
-      {/* Same Wind-Blown Green Forest Background as Landing Hero */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+    <>
+      {/* Viewport-Locked Forest Background — identical zoom scale across Masuk & Daftar Gratis tabs */}
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-light-background">
         <img
           src="/images/hero_forest.jpg"
           alt=""
@@ -198,6 +199,8 @@ function AuthPageInner() {
           className="absolute inset-x-0 bottom-0 z-[4] h-24 bg-gradient-to-t from-light-background via-light-background/55 to-transparent"
         />
       </div>
+
+      <div className="legit-route-enter relative z-10 min-h-screen overflow-x-clip">
 
       {/* Top Navigation Strip */}
       <header className="relative z-20 mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
@@ -455,16 +458,20 @@ function AuthPageInner() {
                             htmlFor="auth-university"
                             className="mb-1 block text-xs font-medium text-light-on-surface-variant"
                           >
-                            {isId ? "Universitas / Fakultas" : "University / Faculty"}
+                            {isId ? "Nama Kampus" : "Campus / University"}
                           </label>
-                          <input
+                          <CampusCombobox
                             id="auth-university"
-                            type="text"
                             value={university}
-                            onChange={(e) => setUniversity(e.target.value)}
-                            placeholder={isId ? "cth. FH Universitas Indonesia" : "e.g. Faculty of Law UI"}
-                            className="w-full rounded-[14px] border border-light-outline-variant bg-light-surface-container-low px-3.5 py-2.5 text-sm text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:bg-white focus:outline-none"
+                            onChange={setUniversity}
+                            locale={locale}
                             required
+                            placeholder={
+                              isId
+                                ? "Cari kampus (UI, UGM...)"
+                                : "Search campus (UI, UGM...)"
+                            }
+                            inputClassName="rounded-[14px] border border-light-outline-variant bg-light-surface-container-low px-3.5 py-2.5 text-sm text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:bg-white focus:outline-none"
                           />
                         </div>
                         <div>
@@ -596,6 +603,7 @@ function AuthPageInner() {
         </div>
       </main>
     </div>
+    </>
   );
 }
 

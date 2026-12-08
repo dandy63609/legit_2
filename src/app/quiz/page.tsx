@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Navbar } from "@/components/layout/Navbar";
 import { Icon } from "@/components/ui/Icon";
@@ -42,8 +42,10 @@ function getGrowthStage(answeredCount: number, locale: "id" | "en") {
   };
 }
 
-export default function QuizPage() {
+function QuizPageInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const shouldAutoResume = searchParams.get("resume") === "1";
   const {
     hydrated,
     locale,
@@ -64,6 +66,42 @@ export default function QuizPage() {
   const [isAdvancing, setIsAdvancing] = useState(false);
 
   const advanceTimerRef = useRef<number | null>(null);
+  const autoResumedRef = useRef(false);
+
+  // When arriving from Dashboard "Lanjutkan Kuesioner" (?resume=1), jump straight to where this user left off
+  useEffect(() => {
+    if (!shouldAutoResume || !hydrated || !currentUser || autoResumedRef.current) {
+      return;
+    }
+    autoResumedRef.current = true;
+    const timer = window.setTimeout(() => {
+      if (quizDraft && Object.keys(quizDraft.answers).length > 0) {
+        setAnswers(quizDraft.answers);
+        // Resume at saved position (or first unanswered event if saved position is already answered)
+        let targetPos = Math.min(
+          Math.max(quizDraft.position, 0),
+          NARRATIVE_EVENTS.length - 1
+        );
+        if (quizDraft.answers[targetPos]) {
+          for (let i = 0; i < NARRATIVE_EVENTS.length; i += 1) {
+            if (!quizDraft.answers[i]) {
+              targetPos = i;
+              break;
+            }
+          }
+        }
+        setCurrentIndex(targetPos);
+        setDirection(1);
+        setPhase("question");
+      } else {
+        setAnswers({});
+        setCurrentIndex(0);
+        setDirection(1);
+        setPhase("question");
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [shouldAutoResume, hydrated, currentUser, quizDraft]);
 
   useEffect(() => {
     return () => {
@@ -654,5 +692,19 @@ export default function QuizPage() {
         ) : null}
       </main>
     </div>
+  );
+}
+
+export default function QuizPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-light-surface-container-low text-sm text-light-on-surface-variant">
+          Memuat kuesioner...
+        </div>
+      }
+    >
+      <QuizPageInner />
+    </Suspense>
   );
 }
