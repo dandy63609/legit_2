@@ -65,7 +65,12 @@ export function saveUserTodos(userId: string, items: DashboardTodoItem[]): void 
 }
 
 export function loadDeviceProfiles(): DeviceProfileEntry[] {
-  return safeReadJson<DeviceProfileEntry[]>(PROFILES_KEY, []);
+  const saved = safeReadJson<DeviceProfileEntry[]>(PROFILES_KEY, []);
+  const studentsOnly = saved.filter((p) => p.role !== "admin");
+  if (studentsOnly.length !== saved.length) {
+    safeWriteJson(PROFILES_KEY, studentsOnly);
+  }
+  return studentsOnly;
 }
 
 export function upsertDeviceProfile(
@@ -73,6 +78,10 @@ export function upsertDeviceProfile(
   meta?: { primaryTreeId?: TreeId; matchPercentage?: number }
 ): DeviceProfileEntry[] {
   const existing = loadDeviceProfiles();
+  // Never store or expose admin accounts in the student profile chooser (/profil)
+  if (user.role === "admin") {
+    return existing;
+  }
   const prev = existing.find((p) => p.id === user.id);
   const entry: DeviceProfileEntry = {
     id: user.id,

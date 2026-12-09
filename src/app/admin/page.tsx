@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
 import { useApp } from "@/context/AppContext";
 import { PARENT_CLUSTER_LABELS, PARENT_CLUSTER_ORDER } from "@/data/trees";
@@ -84,6 +85,7 @@ function getCategoryLabel(cat: OpportunityCategory, locale: "id" | "en") {
 }
 
 export default function AdminPage() {
+  const router = useRouter();
   const {
     hydrated,
     locale,
@@ -95,6 +97,7 @@ export default function AdminPage() {
     refreshOpportunities,
     upsertOpportunity,
     toggleArchiveOpportunity,
+    logoutStudent,
   } = useApp();
   const isId = locale === "id";
 
@@ -364,13 +367,17 @@ export default function AdminPage() {
               >
                 {locale}
               </button>
-              <Link
-                href="/dashboard"
-                className="inline-flex items-center gap-2 rounded-full border border-white bg-white/95 px-4 py-2 text-xs font-semibold text-light-on-surface shadow-md backdrop-blur-md transition-[background-color] duration-120 hover:bg-tunas-cream sm:text-sm"
+              <button
+                type="button"
+                onClick={async () => {
+                  await logoutStudent();
+                  router.push("/auth");
+                }}
+                className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/15 px-4 py-2 text-xs font-semibold text-white shadow-xs backdrop-blur-md transition-[background-color] duration-120 hover:bg-white/25 sm:text-sm"
               >
-                <Icon name="person" size={15} />
-                <span>{isId ? "Mode Pengguna" : "Student View"}</span>
-              </Link>
+                <Icon name="logout" size={15} />
+                <span>{isId ? "Keluar" : "Sign Out"}</span>
+              </button>
             </div>
           </div>
 
