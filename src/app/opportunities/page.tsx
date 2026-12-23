@@ -26,7 +26,7 @@ function OpportunitiesPageInner() {
     <div className="legit-route-enter flex min-h-screen flex-col bg-light-surface">
       <Navbar />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 pt-24 sm:px-6 lg:px-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 pt-24 md:pt-28 sm:px-6 lg:px-8">
         <div className="mb-8 max-w-2xl">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-light-surface-variant px-3.5 py-1 font-mono text-xs font-medium text-light-primary">
             <Icon name="workspace_premium" size={14} />

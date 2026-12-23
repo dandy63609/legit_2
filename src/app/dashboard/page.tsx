@@ -739,8 +739,8 @@ function DashboardPageInner() {
       <footer className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 border-t border-light-outline-variant/60 px-4 py-5 text-xs text-light-on-surface-variant sm:px-6">
         <span>
           {isId
-            ? "Legit · Pohon Karier Hukum Indonesia (100% Gratis)"
-            : "Legit · Indonesian Legal Career Tree (100% Free)"}
+            ? "Legit · Pohon Karier Hukum Indonesia"
+            : "Legit · Indonesian Legal Career Tree"}
         </span>
         <div className="flex items-center gap-4">
           <Link href="/quiz" className="hover:text-light-primary">

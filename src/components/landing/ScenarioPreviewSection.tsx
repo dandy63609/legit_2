@@ -1,716 +1,414 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { useApp } from "@/context/AppContext";
-import { NARRATIVE_EVENTS, SEASON_LABELS } from "@/data/questions";
-import {
-  CAREER_TREES,
-  DIMENSION_ORDER,
-  PARENT_CLUSTER_LABELS,
-} from "@/data/trees";
+import { LANDING_PREVIEW_EVENTS, LANDING_TREES } from "@/data/landing";
+import { CAREER_TREES, DIMENSION_ORDER } from "@/data/trees";
 import { EASE_TREE, EASE_UI } from "@/lib/motion";
 import { Icon } from "@/components/ui/Icon";
-import { TreeVisual } from "@/components/ui/TreeVisual";
-import type { ChoiceLetter, DimensionCode, TrackId } from "@/types/legit";
+import type { ChoiceLetter, DimensionCode } from "@/types/legit";
 
-// Source 3 real PRD narrative scenarios: 1 from Musim 1 (Akar), 1 from Musim 2 (Batang), 1 from Musim 3 (Daun)
-const PREVIEW_EVENTS = [
-  NARRATIVE_EVENTS[0],  // Musim 1: Akar — "Gerbang fakultas"
-  NARRATIVE_EVENTS[15], // Musim 2: Batang
-  NARRATIVE_EVENTS[30], // Musim 3: Daun
-] as const;
+type Picks = (ChoiceLetter | undefined)[];
 
-interface ArchetypeStyle {
-  trunkColor: string;
-  canopyPrimary: string;
-  canopySecondary: string;
-  accentColor: string;
-  silhouetteNote: { id: string; en: string };
-}
+const EMPTY_PICKS: Picks = LANDING_PREVIEW_EVENTS.map(() => undefined);
 
-const CLUSTER_BOTANICAL_STYLE: Record<TrackId, ArchetypeStyle> = {
-  advokat: {
-    trunkColor: "#5A3D24",
-    canopyPrimary: "#2D5A22",
-    canopySecondary: "#4B7E3C",
-    accentColor: "#B84A27",
-    silhouetteNote: {
-      id: "Batang jati kokoh & tajuk tegas menghadap tantangan",
-      en: "Sturdy teak timber trunk & bold courtroom canopy",
-    },
-  },
-  corporate: {
-    trunkColor: "#63462D",
-    canopyPrimary: "#26521A",
-    canopySecondary: "#3F7A32",
-    accentColor: "#C98A2C",
-    silhouetteNote: {
-      id: "Tajuk bertingkat rapi & berbuah emas bisnis",
-      en: "Structured tiered crown with golden commercial accents",
-    },
-  },
-  notaris: {
-    trunkColor: "#4E3A2A",
-    canopyPrimary: "#1E4B32",
-    canopySecondary: "#3B6E52",
-    accentColor: "#A1D48D",
-    silhouetteNote: {
-      id: "Siluet cemara runcing, presisi & teratur",
-      en: "Precision coniferous spire with structured symmetry",
-    },
-  },
-  jaksa_hakim: {
-    trunkColor: "#54402C",
-    canopyPrimary: "#335E28",
-    canopySecondary: "#5A8A4B",
-    accentColor: "#D9A441",
-    silhouetteNote: {
-      id: "Kanopi trembesi lebar, seimbang & menaungi",
-      en: "Wide balanced umbrella canopy symbolizing impartial shade",
-    },
-  },
-  akademisi: {
-    trunkColor: "#614A34",
-    canopyPrimary: "#3E6B30",
-    canopySecondary: "#6B995C",
-    accentColor: "#E3B254",
-    silhouetteNote: {
-      id: "Akar riset dalam & cabang menjulang penuh bunga ide",
-      en: "Deep branching research roots & soaring sunlit crown",
-    },
-  },
-};
-
-function computePreviewTree(picks: (ChoiceLetter | undefined)[]) {
-  const dimHits: Record<DimensionCode, number> = {
-    ADV: 0,
-    ANL: 0,
-    DOK: 0,
-    KON: 0,
-    SOS: 0,
-    BIS: 0,
-    STR: 0,
-    IMP: 0,
-    INV: 0,
-    GLO: 0,
-    TEK: 0,
-    ANG: 0,
-  };
-
-  let answered = 0;
+/** Scores all 16 trees against the dimensions behind the student's picks. */
+function computePreviewTree(picks: Picks) {
+  const hits = new Map<DimensionCode, number>();
   picks.forEach((letter, idx) => {
-    if (!letter) return;
-    const ev = PREVIEW_EVENTS[idx];
-    const opt = ev?.options.find((o) => o.letter === letter);
-    if (!opt) return;
-    answered += 1;
-    opt.dims.forEach((d) => {
-      dimHits[d] += 1;
-    });
+    const option = LANDING_PREVIEW_EVENTS[idx].options.find((o) => o.letter === letter);
+    option?.dims.forEach((d) => hits.set(d, (hits.get(d) ?? 0) + 1));
   });
 
-  if (answered === 0) {
-    return {
-      tree: CAREER_TREES[0],
-      matchPct: 0,
-      cluster: "akademisi" as TrackId,
-    };
-  }
-
-  // Score all 16 PRD Career Trees by weighted alignment to chosen PRD dimensions
   let bestTree = CAREER_TREES[0];
-  let bestScore = -Infinity;
-
-  for (const candidate of CAREER_TREES) {
+  let bestScore = -1;
+  for (const tree of CAREER_TREES) {
     let dot = 0;
-    let maxPossible = 0;
+    let max = 0;
     DIMENSION_ORDER.forEach((dim, i) => {
-      const w = dimHits[dim];
-      if (w > 0) {
-        dot += w * candidate.vector[i];
-        maxPossible += w * 5;
-      }
+      const weight = hits.get(dim) ?? 0;
+      dot += weight * tree.vector[i];
+      max += weight * 5;
     });
-    const ratio = maxPossible > 0 ? dot / maxPossible : 0;
-    if (ratio > bestScore) {
-      bestScore = ratio;
-      bestTree = candidate;
+    const score = max > 0 ? dot / max : 0;
+    if (score > bestScore) {
+      bestScore = score;
+      bestTree = tree;
     }
   }
 
-  const pct = Math.min(94, Math.max(66, Math.round(bestScore * 100)));
   return {
     tree: bestTree,
-    matchPct: pct,
-    cluster: bestTree.parentCluster,
+    matchPct: Math.min(94, Math.max(66, Math.round(bestScore * 100))),
   };
 }
 
-/** Distinct animated SVG tree silhouette that visually morphs per parent legal cluster & stage */
-function DynamicClusterTreeSvg({
-  cluster,
-  stage,
-  label,
-}: {
-  cluster: TrackId;
-  stage: number;
-  label: string;
-}) {
-  const st = CLUSTER_BOTANICAL_STYLE[cluster];
+const LEAF_PATHS = [
+  "M122 80C106 72 94 74 88 84C98 90 112 88 122 80Z",
+  "M124 78C110 62 104 48 112 40C122 48 126 62 124 78Z",
+  "M124 56C112 42 114 28 124 24C132 32 132 46 124 56Z",
+  "M128 60C140 48 150 48 156 58C146 66 136 66 128 60Z",
+  "M164 46C150 34 148 20 158 14C168 22 170 36 164 46Z",
+  "M180 48C176 30 180 16 190 12C196 24 192 38 180 48Z",
+  "M198 46C206 30 218 24 224 32C218 42 208 48 198 46Z",
+  "M174 68C158 58 148 60 144 70C156 76 166 74 174 68Z",
+  "M188 68C202 58 214 58 220 68C208 76 198 76 188 68Z",
+  "M238 74C254 66 266 68 272 78C262 84 248 82 238 74Z",
+  "M240 58C244 40 256 32 264 38C260 50 250 58 240 58Z",
+  "M232 62C222 46 222 34 232 28C240 38 240 50 232 62Z",
+];
 
+/** One continuous tree: sprout, then trunk, then leaves, each kept as the next grows. */
+function GrowthTree({ stage, label }: { stage: number; label: string }) {
+  const grow = { duration: 0.36, ease: EASE_TREE };
   return (
-    <motion.svg
-      key={`${cluster}-${stage}`}
-      initial={{ scaleY: 0.84, scaleX: 0.94, opacity: 0.65 }}
-      animate={{ scaleY: 1, scaleX: 1, opacity: 1 }}
-      transition={{ duration: 0.36, ease: EASE_TREE }}
-      style={{ transformOrigin: "bottom center" }}
-      width="240"
-      height="196"
-      viewBox="0 0 240 196"
-      aria-label={label}
-    >
-      {/* Soil horizon */}
-      <path
-        d="M28 152 Q120 144 212 152"
-        fill="none"
-        stroke="#5E584B"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-      <path
-        d="M46 159 Q120 153 194 159"
-        fill="none"
-        stroke="#9A9281"
-        strokeWidth="1.2"
-        strokeDasharray="4 4"
-      />
+    <svg viewBox="0 0 360 280" fill="none" role="img" aria-label={label} className="h-64 w-full max-w-sm">
+      <defs>
+        <linearGradient id="wc-soil" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#D5C8B4" stopOpacity="0.55" />
+          <stop offset="100%" stopColor="#D5C8B4" stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id="wc-bark" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#C9B393" />
+          <stop offset="55%" stopColor="#E4D5BE" />
+          <stop offset="100%" stopColor="#B09572" />
+        </linearGradient>
+        <linearGradient id="wc-leaf" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#9BB894" stopOpacity="0.85" />
+          <stop offset="100%" stopColor="#5E8354" stopOpacity="0.9" />
+        </linearGradient>
+        <linearGradient id="wc-blossom" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#F2D184" />
+          <stop offset="100%" stopColor="#D69E3E" />
+        </linearGradient>
+      </defs>
 
-      {/* Roots — deeper & branching for Akademisi/Notaris, wider buttress for Advokat/Jaksa */}
-      {cluster === "akademisi" ? (
+      <path d="M56 204C120 198 240 198 304 204V226C240 232 120 232 56 226Z" fill="url(#wc-soil)" />
+      <path d="M62 204C132 200 228 200 298 204" stroke="#3D3A34" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M98 210C140 208 216 208 262 210" stroke="#726B5F" strokeWidth="0.9" strokeLinecap="round" strokeDasharray="6 4" />
+
+      {/* 1. Tunas */}
+      <motion.g
+        initial={false}
+        animate={{ opacity: stage >= 1 ? 1 : 0.35, scale: stage >= 1 ? 1 : 0.92 }}
+        transition={grow}
+        style={{ transformBox: "view-box", transformOrigin: "180px 204px" }}
+      >
+        <path d="M180 204C178 218 168 232 152 246M180 204C184 218 196 232 214 244" stroke="#4A3D31" strokeWidth="1.6" strokeLinecap="round" />
+        <path d="M180 204C180 222 182 242 180 260" stroke="#4A3D31" strokeWidth="1.8" strokeLinecap="round" />
+        <path d="M168 224C156 228 144 228 134 234M192 222C204 226 214 226 224 232" stroke="#5C4E40" strokeWidth="1.1" strokeLinecap="round" />
+        <path d="M178 238C170 246 164 254 158 262M184 236C192 244 198 252 204 258" stroke="#6E5F4F" strokeWidth="0.9" strokeLinecap="round" />
+        <path d="M172 204C170 194 175 188 180 188C185 188 190 194 188 204Z" fill="#C9B393" stroke="#3D3A34" strokeWidth="1.3" />
+        <path d="M180 194C180 182 180 174 180 166" stroke="#3B5234" strokeWidth="2" strokeLinecap="round" />
+        <path d="M180 174C168 166 156 166 152 174C160 178 170 178 180 174ZM180 170C192 162 204 162 208 170C200 174 190 174 180 170Z" fill="url(#wc-leaf)" stroke="#2F3B2B" strokeWidth="1.2" />
+      </motion.g>
+
+      {/* 2. Batang */}
+      <motion.g
+        initial={false}
+        animate={{ opacity: stage >= 2 ? 1 : 0, scaleY: stage >= 2 ? 1 : 0.35 }}
+        transition={grow}
+        style={{ transformBox: "view-box", transformOrigin: "180px 204px" }}
+      >
         <path
-          d="M120 150 C112 164, 96 172, 78 182 M120 150 C128 164, 144 172, 162 182 M120 150 L120 188 M104 166 L94 184 M136 166 L146 184"
-          fill="none"
-          stroke="#8D7B5F"
-          strokeWidth="1.8"
-          strokeLinecap="round"
+          d="M171 204C174 176 175 148 174 126C162 110 144 96 122 82L126 78C146 90 162 102 175 116C176 96 177 78 176 60H184C183 78 184 96 185 116C198 100 216 88 236 74L240 78C220 94 202 108 187 128C185 150 186 176 189 204Z"
+          fill="url(#wc-bark)"
+          stroke="#3D3A34"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
         />
-      ) : cluster === "advokat" ? (
-        <path
-          d="M120 150 L96 174 M120 150 L144 174 M120 150 L120 182"
-          fill="none"
-          stroke="#7E6548"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-        />
-      ) : (
-        <path
-          d="M120 150 C114 164, 102 172, 92 178 M120 150 C126 164, 138 172, 148 178 M120 150 L120 182"
-          fill="none"
-          stroke="#9C8A6D"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-        />
-      )}
+        <path d="M150 98C138 82 130 68 124 56M180 86C172 70 166 56 164 44M182 82C190 66 196 54 200 44M210 96C222 82 232 68 242 58" stroke="#3D3A34" strokeWidth="1.4" strokeLinecap="round" />
+        <path d="M177 188V162M183 182V150M179 144V128" stroke="#5C4E40" strokeWidth="0.9" strokeLinecap="round" />
+      </motion.g>
 
-      {/* Seed */}
-      <ellipse
-        cx="120"
-        cy="151"
-        rx="7.5"
-        ry="5"
-        fill="#D4C29E"
-        stroke="#7D6B4E"
-        strokeWidth="1.4"
-      />
-
-      {/* STAGE 0: Dormant sprout */}
-      {stage === 0 ? (
-        <g>
-          <path d="M120 148 L120 130" stroke="#5C4A33" strokeWidth="2.8" strokeLinecap="round" />
-          <path
-            d="M120 132 C108 122, 98 126, 104 134 C109 138, 116 136, 120 132Z"
-            fill="#6B945E"
-            stroke="#26521A"
-            strokeWidth="1.4"
-          />
-          <path
-            d="M120 132 C132 122, 142 126, 136 134 C131 138, 124 136, 120 132Z"
-            fill="#81AB73"
-            stroke="#26521A"
-            strokeWidth="1.4"
-          />
-        </g>
-      ) : null}
-
-      {/* STAGE 1: Tunas — Distinct leaf angles & accents per cluster */}
-      {stage === 1 ? (
-        <g>
-          <path
-            d={
-              cluster === "notaris"
-                ? "M120 148 L120 96"
-                : cluster === "jaksa_hakim"
-                  ? "M120 148 L120 106"
-                  : "M120 148 Q118 122 120 100"
-            }
-            stroke={st.trunkColor}
-            strokeWidth={cluster === "advokat" ? 4.5 : 3.2}
-            strokeLinecap="round"
-            fill="none"
-          />
-          {cluster === "notaris" ? (
-            <>
-              <polygon points="120,76 102,108 138,108" fill={st.canopyPrimary} opacity="0.92" />
-              <polygon points="120,94 98,124 142,124" fill={st.canopySecondary} opacity="0.88" />
-            </>
-          ) : cluster === "jaksa_hakim" ? (
-            <>
-              <path d="M120 112 L94 98 M120 112 L146 98" stroke={st.trunkColor} strokeWidth="2.4" strokeLinecap="round" />
-              <ellipse cx="120" cy="94" rx="34" ry="13" fill={st.canopyPrimary} opacity="0.92" />
-            </>
-          ) : (
-            <>
-              <path
-                d="M120 108 C98 90, 78 96, 88 112 C96 120, 110 116, 120 108Z"
-                fill={st.canopyPrimary}
-              />
-              <path
-                d="M120 108 C142 90, 162 96, 152 112 C144 120, 130 116, 120 108Z"
-                fill={st.canopySecondary}
-              />
-              <circle cx="120" cy="96" r="5" fill={st.accentColor} />
-            </>
-          )}
-        </g>
-      ) : null}
-
-      {/* STAGE 2+: Full Archetype Trunk & Canopy distinct per legal cluster */}
-      {stage >= 2 ? (
-        <g>
-          {/* Distinct silhouette per cluster */}
-          {cluster === "notaris" ? (
-            /* Coniferous Spire (Cemara / Pinus) */
-            <>
-              <path d="M120 148 L120 68" stroke={st.trunkColor} strokeWidth="7" strokeLinecap="round" />
-              <polygon points="120,26 88,74 152,74" fill={st.canopyPrimary} />
-              <polygon points="120,52 76,104 164,104" fill={st.canopySecondary} />
-              <polygon points="120,80 68,130 172,130" fill={st.canopyPrimary} opacity="0.92" />
-              <circle cx="120" cy="24" r="4" fill={st.accentColor} />
-            </>
-          ) : cluster === "jaksa_hakim" ? (
-            /* Wide Balanced Umbrella Rain Tree (Trembesi / Ketapang) */
-            <>
-              <path d="M120 148 L120 84" stroke={st.trunkColor} strokeWidth="8" strokeLinecap="round" />
-              <path
-                d="M120 96 L78 72 M120 96 L162 72"
-                stroke={st.trunkColor}
-                strokeWidth="4.2"
-                strokeLinecap="round"
-              />
-              <ellipse cx="120" cy="64" rx="74" ry="26" fill={st.canopyPrimary} opacity="0.94" />
-              <ellipse cx="86" cy="70" rx="34" ry="18" fill={st.canopySecondary} opacity="0.88" />
-              <ellipse cx="154" cy="70" rx="34" ry="18" fill={st.canopySecondary} opacity="0.88" />
-              <circle cx="96" cy="58" r="4" fill={st.accentColor} />
-              <circle cx="144" cy="58" r="4" fill={st.accentColor} />
-            </>
-          ) : cluster === "advokat" ? (
-            /* Broad Bold Teak Timber Crown (Jati / Ulin) */
-            <>
-              <path d="M120 148 L120 72" stroke={st.trunkColor} strokeWidth="10" strokeLinecap="round" />
-              <path
-                d="M120 100 L84 74 M120 94 L156 68 M120 82 L100 54 M120 82 L140 54"
-                stroke={st.trunkColor}
-                strokeWidth="4.5"
-                strokeLinecap="round"
-              />
-              <path
-                d="M66 78 C54 52, 82 26, 120 26 C158 26, 186 52, 174 78 C164 96, 76 96, 66 78Z"
-                fill={st.canopyPrimary}
-              />
-              <circle cx="94" cy="56" r="18" fill={st.canopySecondary} opacity="0.85" />
-              <circle cx="146" cy="56" r="18" fill={st.canopySecondary} opacity="0.85" />
-              <circle cx="104" cy="48" r="4.5" fill={st.accentColor} />
-              <circle cx="136" cy="52" r="4.5" fill={st.accentColor} />
-            </>
-          ) : cluster === "corporate" ? (
-            /* Structured Symmetrical Layered Mahogany (Mahoni / Karet) */
-            <>
-              <path d="M120 148 L120 68" stroke={st.trunkColor} strokeWidth="8" strokeLinecap="round" />
-              <rect x="74" y="84" width="92" height="28" rx="14" fill={st.canopySecondary} />
-              <rect x="84" y="58" width="72" height="28" rx="14" fill={st.canopyPrimary} />
-              <rect x="96" y="34" width="48" height="26" rx="13" fill={st.canopySecondary} />
-              <circle cx="92" cy="70" r="4" fill={st.accentColor} />
-              <circle cx="148" cy="70" r="4" fill={st.accentColor} />
-              <circle cx="120" cy="46" r="4.5" fill={st.accentColor} />
-            </>
-          ) : (
-            /* Soaring Branching Research Crown (Kenari / Flamboyan) */
-            <>
-              <path
-                d="M120 148 Q116 112 120 74"
-                stroke={st.trunkColor}
-                strokeWidth="7.5"
-                strokeLinecap="round"
-                fill="none"
-              />
-              <path
-                d="M120 98 Q96 86 80 64 M120 94 Q144 82 160 60"
-                stroke={st.trunkColor}
-                strokeWidth="3.8"
-                strokeLinecap="round"
-                fill="none"
-              />
-              <circle cx="80" cy="58" r="24" fill={st.canopySecondary} opacity="0.9" />
-              <circle cx="160" cy="56" r="24" fill={st.canopySecondary} opacity="0.9" />
-              <circle cx="120" cy="42" r="30" fill={st.canopyPrimary} opacity="0.94" />
-              <circle cx="102" cy="38" r="4.5" fill={st.accentColor} />
-              <circle cx="142" cy="44" r="4.5" fill={st.accentColor} />
-              <circle cx="120" cy="24" r="4" fill="#FAF4DF" />
-            </>
-          )}
-        </g>
-      ) : null}
-    </motion.svg>
+      {/* 3. Daun */}
+      <motion.g
+        initial={false}
+        animate={{ opacity: stage >= 3 ? 1 : 0, scale: stage >= 3 ? 1 : 0.7 }}
+        transition={grow}
+        style={{ transformBox: "view-box", transformOrigin: "180px 90px" }}
+      >
+        {LEAF_PATHS.map((d) => (
+          <path key={d} d={d} fill="url(#wc-leaf)" stroke="#2F3B2B" strokeWidth="1.2" />
+        ))}
+        <path d="M94 82L118 80M114 44L124 74M160 18L164 42M188 18L180 44M266 76L242 74M260 40L242 56" stroke="#2F3B2B" strokeWidth="0.8" strokeLinecap="round" />
+        {[
+          [144, 44, 4.5],
+          [176, 30, 5],
+          [212, 48, 4.5],
+          [250, 64, 4],
+        ].map(([cx, cy, r]) => (
+          <circle key={cx} cx={cx} cy={cy} r={r} fill="url(#wc-blossom)" stroke="#3D3A34" />
+        ))}
+      </motion.g>
+    </svg>
   );
 }
 
+const STAGES = [
+  {
+    badge: { id: "Tahap: Siap Tumbuh", en: "Stage: Ready to Grow" },
+    caption: {
+      id: "Jawab pertanyaan ke-1 untuk menumbuhkan Tunas pertamamu.",
+      en: "Answer question 1 to grow your first sprout.",
+    },
+  },
+  {
+    badge: { id: "Tahap 1: Tunas", en: "Stage 1: Sprout" },
+    caption: {
+      id: "Tunas berakar! Klik Berikutnya untuk menumbuhkan Batang di atasnya.",
+      en: "Your sprout has rooted! Click Next to grow the trunk.",
+    },
+  },
+  {
+    badge: { id: "Tahap 2: Tunas + Batang", en: "Stage 2: Sprout + Trunk" },
+    caption: {
+      id: "Batang tumbuh menyatu dengan Tunas! Klik Berikutnya untuk menumbuhkan Daun.",
+      en: "The trunk has joined your sprout! Click Next to grow the leaves.",
+    },
+  },
+  {
+    badge: { id: "Tahap 3: Pohon Utuh", en: "Stage 3: Full Tree" },
+    caption: {
+      id: "Tunas, Batang, dan Daun menyatu utuh! Klik Lihat Hasil untuk melihat kecocokanmu.",
+      en: "Sprout, trunk, and leaves are complete! Click See Result for your match.",
+    },
+  },
+];
+
+const STAGE_PILLS = [
+  { icon: "spa" as const, label: { id: "1. Tunas", en: "1. Sprout" } },
+  { icon: "park" as const, label: { id: "2. Batang", en: "2. Trunk" } },
+  { icon: "forest" as const, label: { id: "3. Daun", en: "3. Leaves" } },
+];
+
 export function ScenarioPreviewSection() {
-  const { locale, currentUser } = useApp();
+  const { locale } = useApp();
+  const isId = locale === "id";
+  const total = LANDING_PREVIEW_EVENTS.length;
+
   const [step, setStep] = useState(0);
-  const [picks, setPicks] = useState<(ChoiceLetter | undefined)[]>([
-    undefined,
-    undefined,
-    undefined,
-  ]);
-  const [done, setDone] = useState(false);
+  const [picks, setPicks] = useState<Picks>(EMPTY_PICKS);
 
-  const currentEvent = PREVIEW_EVENTS[step];
-  const selectedLetter = picks[step] ?? null;
-  const answeredCount = picks.filter(Boolean).length;
-  const stage = done ? 3 : answeredCount;
+  const done = step >= total;
+  const event = done ? null : LANDING_PREVIEW_EVENTS[step];
+  const selected = done ? undefined : picks[step];
+  const stage = done ? 3 : step + (selected ? 1 : 0);
 
-  const computed = useMemo(() => computePreviewTree(picks), [picks]);
-  const activeStyle = CLUSTER_BOTANICAL_STYLE[computed.cluster];
+  const result = useMemo(() => computePreviewTree(picks), [picks]);
+  const resultRole = isId
+    ? (LANDING_TREES.find((t) => t.id === result.tree.id)?.role ?? result.tree.profession.id)
+    : result.tree.profession.en;
 
-  const handleSelect = (letter: ChoiceLetter) => {
-    setPicks((prev) => {
-      const next = [...prev];
-      next[step] = letter;
-      return next;
-    });
-  };
-
-  const handleNext = () => {
-    if (!selectedLetter) return;
-    if (step < PREVIEW_EVENTS.length - 1) {
-      setStep((s) => s + 1);
-    } else {
-      setDone(true);
-    }
-  };
+  const handleSelect = (letter: ChoiceLetter) =>
+    setPicks((prev) => prev.map((p, i) => (i === step ? letter : p)));
 
   const handleReset = () => {
     setStep(0);
-    setPicks([undefined, undefined, undefined]);
-    setDone(false);
+    setPicks(EMPTY_PICKS);
   };
 
-  const stageLabel =
-    stage === 0
-      ? locale === "id"
-        ? "Tahap: Siap Tumbuh"
-        : "Stage: Seed Ready"
-      : stage === 1
-        ? locale === "id"
-          ? "Tahap: 1. Tunas"
-          : "Stage: 1. Sprout"
-        : stage === 2
-          ? locale === "id"
-            ? "Tahap: 2. Batang"
-            : "Stage: 2. Trunk"
-          : locale === "id"
-            ? "Tahap: 3. Daun Penuh"
-            : "Stage: 3. Full Canopy";
+  const cardClass =
+    "flex h-full flex-col justify-between rounded-xl border border-light-outline-variant bg-light-surface p-6 shadow-md md:p-8 lg:col-span-6";
 
   return (
     <section
       id="pratinjau"
-      className="border-b border-light-outline-variant bg-light-background py-16 lg:py-20"
+      className="scroll-mt-16 border-b border-light-outline-variant bg-light-background py-16 lg:py-20"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="mx-auto mb-10 max-w-2xl text-center">
-          <span className="font-mono text-[11px] font-medium tracking-widest text-light-primary uppercase">
-            {locale === "id"
-              ? "Diambil dari 45 Skenario Resmi Legit"
-              : "Sampled from the Official 45 Scenarios"}
-          </span>
-          <h2 className="mt-2 font-display text-[30px] font-bold leading-tight text-light-on-surface sm:text-[40px]">
-            {locale === "id"
-              ? "Coba 3 skenario di bawah. Sekarang."
-              : "Try 3 real scenarios below. Right now."}
+        <div className="mx-auto mb-12 flex max-w-2xl flex-col gap-3 text-center">
+          <h2 className="font-display text-display-md-mobile text-light-on-surface text-balance lg:text-display-md">
+            {isId ? "Coba 3 skenario di bawah. Sekarang." : "Try 3 scenarios below. Right now."}
           </h2>
-          <p className="mt-2.5 text-[14px] text-light-on-surface-variant sm:text-[15px]">
-            {locale === "id"
-              ? "Setiap pilihan membentuk siluet pohon karier yang berbeda—masuk gratis bersama Tunas untuk pemetaan lengkap 45 skenario."
-              : "Each choice shapes a distinct career tree silhouette—sign in free with Tunas for the complete 45-scenario assessment."}
+          <p className="text-body-md text-light-on-surface-variant text-pretty">
+            {isId
+              ? "Rekomendasi ini hanya preview, untuk melihat hasil rekomendasi yang lebih akurat ayo masuk bersama Tunas!"
+              : "This recommendation is just a preview—to get a more accurate result, join in with Tunas!"}
           </p>
         </div>
 
         <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
-          {/* Left Card: 3 Real PRD Scenarios (Blind A-D options per RULE-6) */}
-          <div className="flex flex-col justify-between rounded-[24px] border border-light-outline-variant bg-light-surface p-5 shadow-[0_12px_32px_-8px_rgba(30,27,22,0.06)] sm:p-7 lg:col-span-6">
-            <div>
-              {/* Top progress bar */}
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  {PREVIEW_EVENTS.map((ev, i) => (
-                    <span
-                      key={ev.index}
-                      className={`h-1.5 rounded-full transition-[width,background-color] duration-180 ${
-                        i <= step || done
-                          ? "w-7 bg-light-primary"
-                          : "w-2 bg-light-outline-variant"
-                      }`}
-                    />
-                  ))}
-                </div>
-                <span className="rounded-full bg-light-surface-variant px-3 py-1 font-mono text-[11px] font-medium text-light-primary tabular-nums">
-                  {done
-                    ? locale === "id"
-                      ? "Pratinjau 3/3 Selesai"
-                      : "3/3 Preview Complete"
-                    : `${SEASON_LABELS[currentEvent.season][locale]} · ${step + 1}/3`}
-                </span>
+          {/* Left: scenario card */}
+          <div className={`${cardClass} gap-6`}>
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-2" aria-hidden="true">
+                {LANDING_PREVIEW_EVENTS.map((_, i) => (
+                  <span
+                    key={i}
+                    className={`h-2 rounded-full ${i === step ? "w-8" : "w-2"} ${
+                      i <= step ? "bg-light-primary" : "bg-light-outline-variant"
+                    }`}
+                  />
+                ))}
               </div>
+              <span className="rounded-full bg-light-surface-variant px-3 py-1 font-mono text-label-sm text-light-on-surface-variant tabular-nums">
+                {done
+                  ? `${isId ? "Selesai" : "Done"} · ${total}/${total}`
+                  : `${isId ? "Skenario" : "Scenario"} · ${step + 1}/${total}`}
+              </span>
+            </div>
 
-              <AnimatePresence mode="wait">
-                {!done ? (
-                  <motion.div
-                    key={currentEvent.index}
-                    initial={{ opacity: 0, x: 16 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -16 }}
-                    transition={{ duration: 0.18, ease: EASE_UI }}
-                    className="mt-5"
-                  >
-                    <h3 className="font-display text-[22px] font-semibold text-light-on-surface">
-                      {currentEvent.title[locale]}
-                    </h3>
-                    <p className="mt-2 font-serif-accent text-[14.5px] leading-relaxed text-light-on-surface-variant sm:text-[15.5px]">
-                      {currentEvent.narrative[locale]}
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={step}
+                initial={{ opacity: 0, x: 16 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -16 }}
+                transition={{ duration: 0.16, ease: EASE_UI }}
+                className="flex flex-1 flex-col justify-between gap-6"
+              >
+                {event ? (
+                  <>
+                    <p className="text-body-lg text-light-on-surface text-pretty">
+                      {event.prompt[locale]}
                     </p>
 
-                    <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                      {currentEvent.options.map((opt) => {
-                        const active = selectedLetter === opt.letter;
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      {event.options.map((opt) => {
+                        const active = selected === opt.letter;
                         return (
                           <button
                             key={opt.letter}
                             type="button"
+                            aria-pressed={active}
                             onClick={() => handleSelect(opt.letter)}
-                            className={`flex items-start gap-3 rounded-[16px] border p-3.5 text-left transition-[transform,border-color,background-color] duration-120 ease-out active:scale-[0.985] ${
+                            className={`flex cursor-pointer flex-col gap-1.5 rounded-md border p-4 text-left transition-colors duration-120 hover:border-light-primary hover:bg-light-surface-variant ${
                               active
-                                ? "border-light-primary bg-light-surface-variant/70"
-                                : "border-light-outline-variant bg-light-surface hover:bg-light-surface-container-low"
+                                ? "border-light-primary bg-light-surface-variant"
+                                : "border-light-outline-variant bg-light-surface"
                             }`}
                           >
-                            <span
-                              className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-semibold ${
-                                active
-                                  ? "bg-light-primary text-white"
-                                  : "bg-light-surface-container text-light-on-surface-variant"
-                              }`}
-                            >
-                              {opt.letter}
+                            <span className="flex items-center gap-3">
+                              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-light-surface-container font-mono text-mono-md text-light-on-surface">
+                                {opt.letter}
+                              </span>
+                              <span className="text-title-md text-light-on-surface">
+                                {opt.title[locale]}
+                              </span>
                             </span>
-                            <span className="text-[12.5px] leading-snug text-light-on-surface">
+                            <span className="pl-10 text-body-sm text-light-on-surface-variant">
                               {opt.text[locale]}
                             </span>
                           </button>
                         );
                       })}
                     </div>
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key="result"
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.24, ease: EASE_UI }}
-                    className="mt-6 rounded-[20px] border border-light-primary/25 bg-tunas-cream/65 p-5"
-                  >
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-light-primary px-3 py-1 font-mono text-[11px] font-medium text-white tabular-nums">
-                        {computed.matchPct}%{" "}
-                        {locale === "id" ? "Sinyal Awal" : "Early Signal"}
-                      </span>
-                      <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-light-on-surface-variant">
-                        {PARENT_CLUSTER_LABELS[computed.cluster][locale]}
-                      </span>
-                    </div>
-                    <h3 className="mt-3 font-display text-[26px] font-bold text-light-on-surface">
-                      {computed.tree.treeName[locale]} —{" "}
-                      <span className="text-light-primary">
-                        {computed.tree.profession[locale]}
-                      </span>
-                    </h3>
-                    <p className="mt-2 text-[14px] leading-relaxed text-light-on-surface-variant">
-                      {computed.tree.meaning[locale]}
-                    </p>
-                    <div className="mt-5 flex flex-wrap items-center gap-2.5">
-                      <Link
-                        href={currentUser ? "/quiz" : "/auth?next=/quiz&mode=register"}
-                        className="inline-flex items-center gap-2 rounded-full bg-light-primary px-5 py-2.5 text-[13px] font-semibold text-white transition-[transform,background-color] duration-120 hover:bg-light-primary-container active:scale-[0.97]"
+
+                    <div className="flex items-center justify-between gap-4 border-t border-light-outline-variant pt-4">
+                      <p aria-live="polite" className="text-body-sm text-light-on-surface-variant">
+                        {selected
+                          ? isId
+                            ? "Pilihan tercatat — amati pertumbuhan pohonmu!"
+                            : "Choice saved — watch your tree grow!"
+                          : isId
+                            ? "Pilih salah satu respons di atas."
+                            : "Pick one of the responses above."}
+                      </p>
+                      <button
+                        type="button"
+                        disabled={!selected}
+                        onClick={() => setStep((s) => s + 1)}
+                        className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-light-primary px-5 py-2.5 text-label-lg text-light-on-primary transition-colors duration-120 hover:bg-light-primary-container disabled:cursor-not-allowed disabled:bg-light-surface-container-high disabled:text-light-on-surface-variant"
                       >
-                        <span>
-                          {locale === "id"
-                            ? "Lanjut ke 45 Skenario Gratis"
-                            : "Continue to Full 45 Scenarios"}
-                        </span>
-                        <Icon name="arrow_forward" size={15} />
-                      </Link>
+                        {step === total - 1
+                          ? isId
+                            ? "Lihat Hasil"
+                            : "See Result"
+                          : isId
+                            ? "Berikutnya"
+                            : "Next"}
+                        <Icon name="arrow_forward" size={14} />
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex flex-col gap-3">
+                      <span className="w-fit rounded-full bg-light-tertiary-container px-3 py-1 font-mono text-mono-md text-light-on-tertiary-container tabular-nums">
+                        {result.matchPct}% {isId ? "Kecocokan Awal" : "Early Match"}
+                      </span>
+                      <h3 className="font-headline text-headline-lg-mobile text-light-on-surface md:text-headline-lg">
+                        {result.tree.treeName[locale]} — {resultRole}
+                      </h3>
+                      <p className="text-body-md text-light-on-surface-variant">
+                        {result.tree.meaning[locale]}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-light-outline-variant pt-4">
                       <button
                         type="button"
                         onClick={handleReset}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-light-outline-variant bg-white px-4 py-2.5 text-[13px] font-medium text-light-on-surface-variant transition-[transform,background-color] duration-120 hover:bg-light-surface-container-low active:scale-[0.97]"
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-light-outline-variant bg-light-surface px-5 py-2.5 text-label-lg text-light-on-surface transition-colors duration-120 hover:bg-light-surface-container-low"
                       >
                         <Icon name="refresh" size={14} />
-                        <span>{locale === "id" ? "Ulangi" : "Reset"}</span>
+                        {isId ? "Ulangi" : "Start Over"}
                       </button>
+                      <a
+                        href="#peluang"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-light-primary px-5 py-2.5 text-label-lg text-light-on-primary shadow-sm transition-colors duration-120 hover:bg-light-primary-container"
+                      >
+                        {isId ? "Lihat Peluang" : "See Opportunities"}
+                        <Icon name="arrow_forward" size={14} />
+                      </a>
                     </div>
-                  </motion.div>
+                  </>
                 )}
-              </AnimatePresence>
-            </div>
-
-            {!done ? (
-              <div className="mt-6 flex items-center justify-between border-t border-light-outline-variant/70 pt-4">
-                <span className="text-[12px] text-light-on-surface-variant">
-                  {selectedLetter
-                    ? locale === "id"
-                      ? `Pilihan ${selectedLetter} membentuk siluet ${computed.tree.treeName.id}.`
-                      : `Choice ${selectedLetter} shapes ${computed.tree.treeName.en}.`
-                    : locale === "id"
-                      ? "Pilih salah satu respons di atas."
-                      : "Pick one response above."}
-                </span>
-                <button
-                  type="button"
-                  disabled={!selectedLetter}
-                  onClick={handleNext}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-[13px] font-semibold transition-[transform,background-color,opacity] duration-120 ease-out active:scale-[0.97] ${
-                    selectedLetter
-                      ? "bg-light-primary text-white hover:bg-light-primary-container"
-                      : "cursor-not-allowed bg-light-surface-container-high text-light-on-surface-variant/60"
-                  }`}
-                >
-                  <span>
-                    {step === PREVIEW_EVENTS.length - 1
-                      ? locale === "id"
-                        ? "Lihat Pohon Awal"
-                        : "Reveal Preview Tree"
-                      : locale === "id"
-                        ? "Berikutnya"
-                        : "Next"}
-                  </span>
-                  <Icon name="arrow_forward" size={15} />
-                </button>
-              </div>
-            ) : null}
+              </motion.div>
+            </AnimatePresence>
           </div>
 
-          {/* Right Card: Dynamic Per-Answer Botanical Growth Stage */}
-          <div className="flex flex-col rounded-[24px] border border-light-outline-variant bg-light-surface p-5 shadow-[0_12px_32px_-8px_rgba(30,27,22,0.06)] sm:p-7 lg:col-span-6">
-            <div className="flex items-center justify-between gap-3 border-b border-light-outline-variant/70 pb-4">
+          {/* Right: growing tree */}
+          <div className={`${cardClass} gap-5`}>
+            <div className="flex items-center justify-between gap-4 border-b border-light-outline-variant pb-4">
               <div className="flex items-center gap-3">
-                <span className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border border-light-outline-variant bg-tunas-cream">
-                  <img
-                    src="/images/tunas-avatar.png"
-                    alt="Tunas avatar"
-                    className="h-full w-full object-cover"
-                  />
-                </span>
+                <img
+                  src="/images/tunas-avatar.png"
+                  alt=""
+                  className="h-11 w-11 shrink-0 rounded-full border border-light-outline-variant bg-tunas-cream object-cover"
+                />
                 <div>
-                  <p className="text-[15px] font-semibold text-light-on-surface">
-                    {locale === "id" ? "Pertumbuhan Pohon" : "Career Tree Growth"}
-                  </p>
-                  <p className="font-mono text-[10px] tracking-wider text-light-on-surface-variant uppercase">
-                    {answeredCount > 0
-                      ? `${computed.tree.treeName[locale]} · ${PARENT_CLUSTER_LABELS[computed.cluster][locale]}`
-                      : "AKAR · BATANG · DAUN"}
+                  <h3 className="text-title-md text-light-on-surface">
+                    {isId ? "Pertumbuhan Pohon" : "Tree Growth"}
+                  </h3>
+                  <p className="font-mono text-label-sm text-light-on-surface-variant">
+                    {isId ? "TUNAS · BATANG · DAUN" : "SPROUT · TRUNK · LEAVES"}
                   </p>
                 </div>
               </div>
-              <span className="rounded-full bg-light-surface-container px-3 py-1 font-mono text-[11px] font-medium text-light-on-surface-variant">
-                {stageLabel}
+              <span className="rounded-full bg-light-surface-container px-3 py-1 text-label-sm text-light-on-surface-variant">
+                {STAGES[stage].badge[locale]}
               </span>
             </div>
 
-            {/* 3 Stage Pills */}
-            <div className="mt-4 grid grid-cols-3 gap-2">
-              {[
-                { idx: 1, icon: "spa" as const, label: "1. Tunas" },
-                { idx: 2, icon: "park" as const, label: "2. Batang" },
-                { idx: 3, icon: "forest" as const, label: "3. Daun" },
-              ].map((st) => {
-                const reached = stage >= st.idx;
+            <div className="grid grid-cols-3 gap-2">
+              {STAGE_PILLS.map((pill, i) => {
+                const reached = stage > i;
                 return (
                   <div
-                    key={st.label}
-                    className={`flex items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-medium transition-colors duration-180 ${
+                    key={pill.label.id}
+                    className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-label-sm transition-colors duration-120 ${
                       reached
-                        ? "border-light-primary/40 bg-light-surface-variant text-light-primary"
+                        ? "border-light-primary bg-light-primary text-light-on-primary"
                         : "border-light-outline-variant bg-light-surface-container-low text-light-on-surface-variant"
                     }`}
                   >
-                    <Icon name={st.icon} size={14} />
-                    <span>{st.label}</span>
+                    <Icon name={pill.icon} size={14} />
+                    {pill.label[locale]}
                   </div>
                 );
               })}
             </div>
 
-            {/* Live Morphing Tree Visual — Distinct per Cluster + Real Watercolor Medallion at Stage 3 */}
-            <div className="mt-4 flex flex-1 flex-col items-center justify-center rounded-[20px] border border-light-outline-variant/70 bg-tunas-cream/65 p-6 text-center">
-              {done ? (
-                <motion.div
-                  key={`done-${computed.tree.id}`}
-                  initial={{ opacity: 0, scale: 0.88 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.36, ease: EASE_TREE }}
-                  className="flex flex-col items-center"
-                >
-                  <TreeVisual
-                    treeId={computed.tree.id}
-                    alt={computed.tree.treeName[locale]}
-                    variant="medallion"
-                    sizeClass="h-44 w-44"
-                  />
-                  <span className="mt-3 rounded-full bg-light-primary px-3.5 py-1 font-mono text-xs font-semibold text-white tabular-nums">
-                    {computed.tree.treeName[locale]} · {computed.matchPct}%
-                  </span>
-                </motion.div>
-              ) : (
-                <DynamicClusterTreeSvg
-                  cluster={computed.cluster}
-                  stage={stage}
-                  label={stageLabel}
-                />
-              )}
-
-              <p className="mt-3 max-w-xs text-[13px] leading-relaxed text-light-on-surface-variant">
-                {stage === 0
-                  ? locale === "id"
-                    ? "Jawab skenario ke-1 di kiri—setiap jawaban menumbuhkan bentuk pohon karier yang berbeda."
-                    : "Answer scenario #1 on the left—each choice grows a distinct career tree silhouette."
-                  : done
-                    ? locale === "id"
-                      ? `Pohon awalmu mengarah ke ${computed.tree.treeName.id}. Selesaikan 45 skenario penuh untuk akurasi 12 dimensi.`
-                      : `Your initial preview points toward ${computed.tree.treeName.en}. Complete all 45 scenarios for full 12-dimension precision.`
-                    : activeStyle.silhouetteNote[locale]}
+            <div className="flex min-h-[280px] flex-1 flex-col items-center justify-center gap-3 rounded-xl border border-light-outline-variant bg-tunas-cream p-4">
+              <GrowthTree stage={stage} label={STAGES[stage].badge[locale]} />
+              <p className="text-center text-body-sm text-light-on-surface-variant">
+                {done
+                  ? isId
+                    ? `Pohon awalmu mengarah ke ${result.tree.treeName.id}.`
+                    : `Your early tree points to ${result.tree.treeName.en}.`
+                  : STAGES[stage].caption[locale]}
               </p>
             </div>
           </div>

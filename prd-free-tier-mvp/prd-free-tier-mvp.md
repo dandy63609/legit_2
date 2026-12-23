@@ -64,7 +64,8 @@ Many Indonesian law students go through *Fakultas Hukum* unsure which legal prof
 - **Opportunity Listing:** A curated entry representing a law-related **Event**, **Certification**, or **Competition** relevant to Indonesian law students (often sourced from Instagram), tagged to one or more **Parent Legal Clusters**.
 - **Recommended Activity:** Concrete next steps shown on the student's result page, combining tree-specific campus care tips (`cara merawat`) and formal Indonesian licensing milestones (`jalur karier`) with active **Opportunity Listings** matched to the student's **Parent Legal Cluster**.
 - **Admin / Curator:** An authorized team account (`role = "admin"`) that publishes, updates, and archives bilingual **Opportunity Listings** through `/admin`.
-- **Free Tier:** The v1 public experience providing full access to **Pohon Karier Hukum** and **Opportunity Listings** with no payment or mentor booking.
+- **Free Tier:** Full access to **Pohon Karier Hukum**, its complete result, and **Opportunity Listings** with no payment.
+- **Pohon Pro:** The optional paid pass that adds a personal curriculum and the Tunas chatbot.
 
 ## Features and requirements
 
@@ -112,11 +113,17 @@ Realizes `UJ-3`.
 - **FR-10:** An authenticated **Admin / Curator** account (`profiles.role = "admin"`, enforced by database RLS and client role checks, with no shared static passkey and no prominent entry in public student navigation) can create, edit, and archive/restore **Opportunity Listings** with bilingual (ID/EN) fields, category, **Parent Legal Cluster** tag(s), deadline, valid `http(s)://` URL, and source handle. Non-admin student accounts visiting `/admin` receive an access-denied notice.
 - **FR-11:** Newly published **Opportunity Listings** immediately appear in both the standalone Opportunities directory (`FR-8`), landing preview, and matched Career Tree result screens (`FR-7`).
 
+### Feature: Pohon Pro (added 2026-12-24)
+
+- **FR-12 (Payment):** A signed-in student who has a result can buy a one-time pass through Midtrans: 1 month (Rp 49.000) or 12 months (Rp 468.000). No automatic renewal; buying while active extends the end date. Prices are set on the server, and access starts only after a signature-verified Midtrans notification.
+- **FR-13 (Curriculum):** With active Pro, a student gets an AI-written, bilingual 4-phase curriculum for their matched profession and can tick off steps. A changed result allows a new curriculum, at most once a day. It stays readable after Pro ends.
+- **FR-14 (Tunas chatbot):** With active Pro, a student can ask an AI chatbot about their legal career path, up to 30 questions a day. It is labelled as AI, gives no legal advice on real cases, and follows `RULE-5`.
+
 ## Rules
 
 - **RULE-1:** The web app MUST work smoothly across mobile and desktop browsers.
 - **RULE-2:** All user-facing UI copy and platform content MUST support both Bahasa Indonesia (ID) and English (EN), including localized English versions of all 45 narrative events, season breaks, 12 dimension labels, and 16 Career Tree profiles.
-- **RULE-3:** v1 MUST remain strictly Free-tier, containing no payment flows, paywalls, or mentor-booking features.
+- **RULE-3 (changed 2026-12-24):** The full assessment, result (including 12-dimension analysis), and Opportunities directory MUST stay free. Only **Pohon Pro** (`FR-12` to `FR-14`) is paid. No mentor booking.
 - **RULE-4:** Every published **Opportunity Listing** MUST include a real deadline, valid registration URL, and active/archived status so expired listings are hidden by default or clearly marked as closed (no dummy placeholder URLs in production/public seed data).
 - **RULE-5 (Transparency Disclaimer):** Both the **Pohon Karier Hukum** intro screen and result screen MUST display a clear notice stating that the 16 profession profiles are preliminary literature/journal-based baselines intended for career-interest reflection, not a clinical psychological diagnosis or official practitioner certification.
 - **RULE-6 (Blind Psychometric Options):** During the 45-event assessment, choice options MUST NOT display dimension codes (`ADV`..`ANG`) or scoring hints so students answer naturally without gaming outcomes.
@@ -124,7 +131,7 @@ Realizes `UJ-3`.
 ## Non-goals
 
 - **No live practitioner survey data collection in v1:** v1 launches with journal/literature-derived synthetic practitioner profiles; formal practitioner panel validation and 150-200 student empirical calibration belong to v1.1 validation.
-- **No Premium tier in v1:** Paid detailed assessment reports and checkout flows remain excluded.
+- **No paid assessment reports:** The detailed result stays free; **Pohon Pro** covers only the curriculum and chatbot.
 - **No Diamond tier / mentor marketplace in v1:** Paid 1-on-1 mentorship, scheduling, and payouts remain excluded.
 - **No specific-career aptitude testing in v1:** Testing fit against one pre-chosen profession ("am I good enough for career X?") remains deferred.
 - **No automated Instagram scraping:** Opportunity listings remain manually curated via `/admin`.
@@ -158,7 +165,7 @@ Project modules inside `legit-web` realizing this PRD (visual styling and landin
 ### Out of scope (deferred)
 - **v1.1 Empirical Calibration Gate (`Acuan` checklist):** 3-5 practitioners/lecturers validating the 16 profiles and option mappings; 5-10 student readability/neutrality test; 150-200 student pilot checking spread (`2%`-`15%` per tree) and reliability.
 - **Specific-career aptitude testing** ("am I fit for career X?") - deferred to a later release.
-- **Premium tier** (paid deep reports) - deferred to v2; **Diamond tier** (1-on-1 mentors) and **multi-attempt history** - deferred to later releases.
+- **Diamond tier** (1-on-1 mentors) and **multi-attempt history** - deferred to later releases.
 
 ## Success metrics
 
@@ -170,7 +177,7 @@ Project modules inside `legit-web` realizing this PRD (visual styling and landin
 
 - **Form factor:** Responsive web application built with `Next.js` static export (`output: "export"`), deployable on zero-cost static hosting (`Cloudflare Pages` / `Vercel`) backed by `Supabase` free tier.
 - **Languages:** Full bilingual parity - Bahasa Indonesia (ID) and English (EN) across UI, 45 narrative events, 12 dimensions, 16 Career Trees, and Opportunity Listings.
-- **Monetization (v1):** None; strictly Free tier.
+- **Monetization:** Pohon Pro one-time passes through Midtrans (`FR-12`). Everything else is free.
 
 ## Decisions
 
@@ -180,7 +187,7 @@ Project modules inside `legit-web` realizing this PRD (visual styling and landin
 - **Dual-adapter persistence & static export (resolves prior `OQ-2`):** Shipped static-first (`output: "export"`) with a hexagonal repository supporting `Supabase` Auth + Postgres RLS (`001_init_schema_rls.sql`) for live pilot deployment and automatic `localStorage` + in-memory fallback for local development.
 - **Role-based curator access (`v1.2.0`):** Replaced any shared passkey mechanism with authenticated `profiles.role = "admin"` curator access enforced via database RLS (`is_legit_admin()`) and removed the admin link from public student header navigation.
 - **Clean curated seed (`v1.2.0`):** Excluded placeholder/dummy sample listings (`RULE-4`) so every visible listing represents a valid actionable deadline model.
-- **Retained v1.0 & v1.1 core decisions:** Named **Legit**; Free-tier only (Premium v2, Diamond later); auth required before quiz; 45-event 3-season narrative with blind options (`RULE-6`) and progressive tree states; 12-dimension z-score + Pearson `r` scoring against journal-based synthetic practitioner profiles + `RULE-5` reflection disclaimer; unlimited retakes overwriting latest result; manual Instagram curation; `SM-1` target of 20 completed assessments.
+- **Retained v1.0 & v1.1 core decisions:** Named **Legit**; Free tier plus optional Pohon Pro since 2026-12-24 (Diamond later); auth required before quiz; 45-event 3-season narrative with blind options (`RULE-6`) and progressive tree states; 12-dimension z-score + Pearson `r` scoring against journal-based synthetic practitioner profiles + `RULE-5` reflection disclaimer; unlimited retakes overwriting latest result; manual Instagram curation; `SM-1` target of 20 completed assessments.
 
 ## Open questions
 

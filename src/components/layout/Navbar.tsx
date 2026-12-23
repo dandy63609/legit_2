@@ -5,162 +5,64 @@ import Link from "next/link";
 import { useApp } from "@/context/AppContext";
 import { Icon } from "@/components/ui/Icon";
 
-interface NavbarProps {
-  showCenterTagline?: boolean;
-}
-
-export function Navbar({ showCenterTagline = true }: NavbarProps) {
+export function Navbar() {
   const { locale, setLocale, currentUser } = useApp();
-
-  const navLinks = [
-    { href: "/#pratinjau", label: locale === "id" ? "Pratinjau" : "Preview" },
-    { href: "/#profesi", label: locale === "id" ? "16 Pohon" : "16 Trees" },
-    { href: "/#peluang", label: locale === "id" ? "Peluang" : "Opportunities" },
-  ];
+  const isId = locale === "id";
 
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-4">
-      {/* =================================================================
-          MOBILE (< md): Always-long rounded glassmorphic pill bar
-         ================================================================= */}
-      <div className="pointer-events-auto flex w-full max-w-[420px] items-center justify-between gap-2 rounded-full border border-white/70 bg-white/78 px-3.5 py-2 shadow-[0_12px_36px_-10px_rgba(30,27,22,0.20),inset_0_1px_0_rgba(255,255,255,0.88)] backdrop-blur-xl md:hidden">
+    <header className="pointer-events-none fixed inset-x-0 top-3 z-40 px-3 md:top-4">
+      {/* Glass pill: translucent white + blur, with a bright inner top edge */}
+      <div className="pointer-events-auto mx-auto flex max-w-[420px] items-center justify-between gap-3 rounded-full border border-white/70 bg-white/55 ring-1 ring-light-primary/10 py-1.5 pl-3 pr-1.5 shadow-[0_10px_30px_-12px_rgba(30,27,22,0.25),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-xl backdrop-saturate-150 md:max-w-[720px] md:pl-4">
         <Link
           href="/"
-          className="inline-flex shrink-0 items-center gap-2 rounded-full py-0.5 pl-0.5 pr-1"
+          className="flex items-center gap-2 rounded-full pr-1"
         >
           <img
             src="/images/legit-emblem.png"
-            alt="Legit emblem"
-            className="h-7 w-7 object-contain"
+            alt=""
+            className="h-7 w-7 shrink-0 object-contain md:h-8 md:w-8"
           />
-          <span className="font-display text-[19px] font-semibold tracking-tight text-light-primary">
+          <span className="font-headline text-title-lg tracking-tight text-light-on-surface">
             Legit
           </span>
         </Link>
 
+        <p className="hidden text-label-sm text-light-on-surface-variant tabular-nums md:block">
+          {isId
+            ? "16 profesi hukum · 45 peristiwa kampus"
+            : "16 legal professions · 45 campus scenarios"}
+        </p>
+
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => setLocale(locale === "id" ? "en" : "id")}
-            aria-label={
-              locale === "id"
-                ? "Switch to English"
-                : "Ganti ke Bahasa Indonesia"
-            }
-            className="inline-flex items-center gap-1 rounded-full border border-light-outline-variant/80 bg-white/80 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-light-on-surface-variant uppercase"
+            onClick={() => setLocale(isId ? "en" : "id")}
+            aria-label={isId ? "Switch to English" : "Ganti ke Bahasa Indonesia"}
+            className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/70 bg-white/50 px-2.5 py-2 text-light-on-surface transition-colors duration-120 hover:bg-white/90"
           >
-            <Icon name="translate" size={13} />
-            <span>{locale}</span>
+            <Icon name="translate" size={14} className="text-light-primary" />
+            <span className="font-mono text-label-sm uppercase">{locale}</span>
           </button>
 
-          {currentUser ? (
-            <Link
-              href="/dashboard"
-              className="inline-flex items-center gap-1.5 rounded-full bg-light-primary px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs"
-            >
-              <img
-                src="/images/tunas-avatar.png"
-                alt="Tunas"
-                className="h-4 w-4 rounded-full bg-tunas-cream object-cover"
-              />
-              <span className="max-w-[78px] truncate">
-                {currentUser.name.split(" ")[0]}
-              </span>
-            </Link>
-          ) : (
-            <Link
-              href="/auth"
-              className="inline-flex items-center gap-1 rounded-full bg-light-primary px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs"
-            >
-              <span>{locale === "id" ? "Mulai Gratis" : "Start Free"}</span>
-              <Icon name="arrow_forward" size={12} />
-            </Link>
-          )}
-        </div>
-      </div>
-
-      {/* =================================================================
-          DESKTOP (>= md): Always-visible floating glassmorphic pill
-          with animated scaleX underline on nav links
-         ================================================================= */}
-      <div className="pointer-events-auto hidden w-full justify-center md:flex">
-        <div className="flex w-full max-w-[780px] items-center justify-between gap-6 rounded-full border border-white/70 bg-white/84 px-5 py-2.5 shadow-[0_14px_40px_-10px_rgba(30,27,22,0.20),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-xl lg:max-w-[860px] lg:px-6 lg:py-3">
-          {/* Legit Brand Mark */}
           <Link
-            href="/"
-            className="inline-flex shrink-0 items-center gap-2.5 rounded-full px-1 py-0.5 focus-visible:outline-2 focus-visible:outline-light-primary"
+            href={currentUser ? "/dashboard" : "/auth?mode=register"}
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-light-primary px-4 py-2 text-[13px] leading-[18px] font-semibold text-light-on-primary transition-[transform,background-color] duration-120 ease-out hover:bg-light-primary-container active:scale-95"
           >
-            <img
-              src="/images/legit-emblem.png"
-              alt="Legit emblem"
-              className="h-8 w-8 object-contain lg:h-9 lg:w-9"
-            />
-            <span className="font-display text-[22px] font-semibold tracking-tight text-light-primary lg:text-[24px]">
-              Legit
-            </span>
-          </Link>
-
-          {showCenterTagline ? (
-            <nav
-              aria-label="Primary navigation"
-              className="flex items-center gap-7 whitespace-nowrap text-[14px] font-medium text-light-on-surface-variant lg:gap-8 lg:text-[15px]"
-            >
-              {navLinks.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="group relative py-1 transition-colors duration-120 hover:text-light-primary"
-                >
-                  <span>{item.label}</span>
-                  {/* Composite scaleX left-to-right animated underline */}
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] origin-left scale-x-0 rounded-full bg-light-primary transition-transform duration-200 ease-[cubic-bezier(0.2,0,0,1)] group-hover:scale-x-100 group-focus-visible:scale-x-100"
-                  />
-                </Link>
-              ))}
-            </nav>
-          ) : null}
-
-          <div className="flex shrink-0 items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setLocale(locale === "id" ? "en" : "id")}
-              aria-label={
-                locale === "id"
-                  ? "Switch to English"
-                  : "Ganti ke Bahasa Indonesia"
-              }
-              className="inline-flex items-center gap-1.5 rounded-full border border-light-outline-variant/80 bg-white/80 px-3 py-2 font-mono text-xs font-semibold text-light-on-surface-variant uppercase transition-[background-color,color] duration-120 hover:bg-light-surface-container hover:text-light-on-surface"
-            >
-              <Icon name="translate" size={14} />
-              <span>{locale}</span>
-            </button>
-
             {currentUser ? (
-              <Link
-                href="/dashboard"
-                className="inline-flex items-center gap-2 rounded-full bg-light-primary px-4 py-2 text-[14px] font-semibold text-white transition-[transform,background-color] duration-120 hover:bg-light-primary-container active:scale-[0.97]"
-              >
+              <>
                 <img
                   src="/images/tunas-avatar.png"
-                  alt="Tunas"
+                  alt=""
                   className="h-5 w-5 rounded-full bg-tunas-cream object-cover"
                 />
-                <span className="max-w-[110px] truncate">
+                <span className="max-w-[90px] truncate md:max-w-[120px]">
                   {currentUser.name.split(" ")[0]}
                 </span>
-              </Link>
+              </>
             ) : (
-              <Link
-                href="/auth"
-                className="inline-flex items-center gap-2 rounded-full bg-light-primary px-5 py-2 text-[14px] font-semibold text-white shadow-xs transition-[transform,background-color] duration-120 hover:bg-light-primary-container active:scale-[0.97]"
-              >
-                <span>{locale === "id" ? "Mulai Gratis" : "Start Free"}</span>
-                <Icon name="arrow_forward" size={14} />
-              </Link>
+              <span>{isId ? "Mulai Gratis" : "Start Free"}</span>
             )}
-          </div>
+          </Link>
         </div>
       </div>
     </header>

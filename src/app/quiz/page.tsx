@@ -250,7 +250,7 @@ function QuizPageInner() {
     return (
       <div className="legit-route-enter flex min-h-screen flex-col bg-light-surface">
         <Navbar />
-        <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center px-4 py-14 text-center sm:px-6">
+        <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center px-4 pb-14 pt-24 text-center sm:px-6">
           <div className="flex h-24 w-24 items-center justify-center rounded-full border border-light-outline-variant bg-tunas-cream">
             <img
               src="/images/tunas-reading.png"

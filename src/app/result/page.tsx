@@ -1374,6 +1374,12 @@ export default function ResultPage() {
                     : "Copy Summary"}
               </button>
               <Link
+                href="/pro"
+                className="inline-flex items-center gap-1.5 rounded-full border border-light-outline-variant bg-white px-4 py-1.5 text-xs font-medium text-light-on-surface hover:bg-light-surface-container-low"
+              >
+                {isId ? "Kurikulum Pohon Pro" : "Pohon Pro Curriculum"}
+              </Link>
+              <Link
                 href="/dashboard"
                 className="inline-flex items-center gap-1.5 rounded-full bg-light-primary px-4 py-1.5 text-xs font-semibold text-white hover:bg-light-primary-container"
               >

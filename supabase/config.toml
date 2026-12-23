@@ -1,0 +1,13 @@
+# The platform JWT check is off because each function checks its caller in code:
+# the three student functions verify the session, the webhook verifies Midtrans' signature.
+[functions.create-checkout]
+verify_jwt = false
+
+[functions.midtrans-webhook]
+verify_jwt = false
+
+[functions.pro-curriculum]
+verify_jwt = false
+
+[functions.pro-chat]
+verify_jwt = false
