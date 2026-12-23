@@ -7,17 +7,21 @@ import { HeroSection } from "@/components/landing/HeroSection";
 import { ScenarioPreviewSection } from "@/components/landing/ScenarioPreviewSection";
 import { CareerTreeWheelSection } from "@/components/landing/CareerTreeWheelSection";
 import { OpportunityCoverflowSection } from "@/components/landing/OpportunityCoverflowSection";
+import { PricingSection } from "@/components/landing/PricingSection";
+import { FaqSection } from "@/components/landing/FaqSection";
 
 export default function LandingPage() {
   return (
     <>
       <Navbar />
       <div className="legit-route-enter flex min-h-screen flex-col bg-light-background">
-        <main className="flex-1">
+        <main id="top" className="flex-1">
           <HeroSection />
           <ScenarioPreviewSection />
           <CareerTreeWheelSection />
           <OpportunityCoverflowSection />
+          <PricingSection />
+          <FaqSection />
         </main>
         <Footer />
       </div>

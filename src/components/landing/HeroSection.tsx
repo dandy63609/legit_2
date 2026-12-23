@@ -1,74 +1,94 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
-import { motion } from "motion/react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useGSAP } from "@gsap/react";
+import React, { useEffect, useRef } from "react";
 import { useApp } from "@/context/AppContext";
-import { EASE_UI, SPRING_TUNAS_POP } from "@/lib/motion";
 import { Icon } from "@/components/ui/Icon";
-import { HeroForestWindCanvas } from "@/components/landing/HeroForestWindCanvas";
 
-gsap.registerPlugin(ScrollTrigger);
+/** 1px transparent image: stops the browser fetching artwork for the other layout. */
+const BLANK =
+  "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
-const TUNAS_GREETINGS = {
-  id: [
-    "Arahkan kursor — mata Tunas ngikutin kamu!",
-    "Halo Pejuang FH! Siap rawat pohon kariermu?",
-    "45 cerita kampus santai — bukan ujian dosen kok!",
-    "16 profesi hukum Indonesia menunggumu di bawah!",
-  ],
-  en: [
-    "Move your cursor — Tunas's eyes follow you!",
-    "Hey law student! Ready to grow your career tree?",
-    "45 campus stories — zero textbook pressure!",
-    "16 Indonesian legal professions await below!",
-  ],
+const STATUE_ALT = {
+  id: "Patung Dewi Keadilan berbalut lumut dan akar pohon hukum",
+  en: "Lady Justice statue wrapped in moss and tree roots",
 };
+
+function TunasFace({
+  strokeWidth,
+  className,
+  leftPupilRef,
+  rightPupilRef,
+}: {
+  strokeWidth: number;
+  className: string;
+  leftPupilRef?: React.Ref<SVGCircleElement>;
+  rightPupilRef?: React.Ref<SVGCircleElement>;
+}) {
+  const line = { stroke: "#3D2817", strokeWidth };
+  return (
+    <svg viewBox="0 0 176 122" fill="none" aria-hidden="true" className={className}>
+      <path
+        d="M88 42C82 28 60 12 40 16C46 34 64 44 84 44"
+        fill="#5A8F44"
+        strokeLinejoin="round"
+        {...line}
+      />
+      <path
+        d="M88 42C94 28 116 12 136 16C130 34 112 44 92 44"
+        fill="#4A7C3A"
+        strokeLinejoin="round"
+        {...line}
+      />
+      <path d="M88 52V40" stroke="#3E6B30" strokeWidth="4" strokeLinecap="round" />
+      <path
+        d="M26 122C26 84 52 50 88 50C124 50 150 84 150 122Z"
+        fill="#FAF4DF"
+        strokeLinejoin="round"
+        {...line}
+      />
+      <circle cx="62" cy="98" r="19" fill="#FFFFFF" {...line} />
+      <circle ref={leftPupilRef} cx="62" cy="98" r="7.5" fill="#2B1B0E" />
+      <circle cx="114" cy="98" r="19" fill="#FFFFFF" {...line} />
+      <circle ref={rightPupilRef} cx="114" cy="98" r="7.5" fill="#2B1B0E" />
+      <path d="M81 97C85 93 91 93 95 97" strokeLinecap="round" {...line} />
+    </svg>
+  );
+}
+
+function GroveSilhouette({ className }: { className: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 320 360"
+      fill="none"
+      className={`pointer-events-none absolute bottom-0 h-auto w-80 text-light-primary/15 ${className}`}
+    >
+      <path d="M24 360C28 280 42 200 72 130" stroke="currentColor" strokeWidth="8" strokeLinecap="round" />
+      <path
+        d="M38 260C82 232 132 218 188 222M52 190C88 158 134 142 182 146"
+        stroke="currentColor"
+        strokeWidth="4"
+        strokeLinecap="round"
+      />
+      <path
+        d="M18 350C6 290 14 235 44 196C48 250 38 302 18 350ZM58 356C52 304 72 256 108 228C104 276 86 322 58 356Z"
+        fill="currentColor"
+      />
+      <ellipse cx="182" cy="146" rx="24" ry="11" transform="rotate(-10 182 146)" fill="currentColor" />
+      <ellipse cx="138" cy="134" rx="20" ry="9" transform="rotate(18 138 134)" fill="currentColor" />
+      <ellipse cx="188" cy="222" rx="22" ry="10" transform="rotate(10 188 222)" fill="currentColor" />
+    </svg>
+  );
+}
 
 export function HeroSection() {
   const { locale } = useApp();
+  const isId = locale === "id";
   const heroRef = useRef<HTMLElement>(null);
-  const bgRef = useRef<HTMLImageElement>(null);
-  const leftPupilRef = useRef<SVGGElement>(null);
-  const rightPupilRef = useRef<SVGGElement>(null);
-  const [greetingIdx, setGreetingIdx] = useState(0);
-  const [tunasBump, setTunasBump] = useState(0);
+  const leftPupilRef = useRef<SVGCircleElement>(null);
+  const rightPupilRef = useRef<SVGCircleElement>(null);
 
-  // Signature Moment A: GSAP backdrop settle + Desktop-only ScrollTrigger Parallax
-  useGSAP(
-    () => {
-      if (!bgRef.current || !heroRef.current) return;
-      const mm = gsap.matchMedia();
-
-      mm.add(
-        "(min-width: 1024px) and (prefers-reduced-motion: no-preference)",
-        () => {
-          gsap.fromTo(
-            bgRef.current,
-            { scale: 1.05, opacity: 0.92 },
-            { scale: 1, opacity: 1, duration: 0.65, ease: "power2.out" }
-          );
-          gsap.to(bgRef.current, {
-            yPercent: 10,
-            ease: "none",
-            scrollTrigger: {
-              trigger: heroRef.current,
-              start: "top top",
-              end: "bottom top",
-              scrub: 0.4,
-            },
-          });
-        }
-      );
-
-      return () => mm.revert();
-    },
-    { scope: heroRef }
-  );
-
-  // Zero-re-render pointermove eye tracking via direct DOM transform
+  // Tunas's eyes follow the cursor. Writes transforms directly: no re-renders.
   useEffect(() => {
     const hero = heroRef.current;
     if (!hero) return;
@@ -77,11 +97,9 @@ export function HeroSection() {
 
     const handleMove = (e: PointerEvent) => {
       const rect = hero.getBoundingClientRect();
-      const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
-      const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
-      const dx = Math.max(-5, Math.min(5, nx * 5));
-      const dy = Math.max(-3.5, Math.min(3.5, ny * 3.5));
-      const tr = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0)`;
+      const dx = ((e.clientX - rect.left) / rect.width - 0.5) * 14;
+      const dy = ((e.clientY - rect.top) / rect.height - 0.5) * 12;
+      const tr = `translate(${dx.toFixed(2)}px, ${dy.toFixed(2)}px)`;
       if (leftPupilRef.current) leftPupilRef.current.style.transform = tr;
       if (rightPupilRef.current) rightPupilRef.current.style.transform = tr;
     };
@@ -90,250 +108,208 @@ export function HeroSection() {
     return () => hero.removeEventListener("pointermove", handleMove);
   }, []);
 
-  const headlinePrefix =
-    locale === "id"
-      ? ["Biar", "nggak", "salah", "jalur,", "temukan"]
-      : ["Find", "your", "true", "path,", "grow", "your"];
-  const headlineAccent =
-    locale === "id" ? "pohon hukummu!" : "legal career tree!";
-
-  const greetings = TUNAS_GREETINGS[locale];
-
   return (
     <section
       ref={heroRef}
-      className="relative flex min-h-[760px] w-full flex-col items-center justify-center overflow-hidden border-b border-light-outline-variant bg-light-background px-4 pb-20 pt-24 sm:min-h-[820px] sm:px-6 lg:min-h-[900px]"
+      className="relative overflow-hidden border-b border-light-outline-variant bg-gradient-to-b from-light-surface-variant via-light-surface-container-low to-light-background text-light-on-surface"
     >
-      {/* Full-bleed botanical green hills static fallback + LCP anchor */}
+      <h1 className="sr-only">
+        {isId ? "Temukan Pohon Hukummu" : "Find Your Legal Career Tree"}
+      </h1>
+
       <img
-        ref={bgRef}
         src="/images/hero_forest.jpg"
-        alt={
-          locale === "id"
-            ? "Ilustrasi hutan hijau rimbun dengan bukit dan pepohonan karier"
-            : "Lush green botanical hills and career forest illustration"
-        }
-        className="pointer-events-none absolute inset-0 z-0 h-full w-full object-cover object-bottom"
+        alt=""
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-10 mix-blend-multiply lg:opacity-[0.07]"
       />
 
-      {/* Interactive Wind-Blown Forest + Hover Particle Dissolution Canvas */}
-      <HeroForestWindCanvas imageSrc="/images/hero_forest.jpg" />
+      {/* ---------- Mobile & tablet: Statue Var 1B-6 ---------- */}
+      <div className="relative flex min-h-[880px] flex-col justify-between pt-20 lg:hidden">
+        <div className="relative z-20 mx-auto flex w-full max-w-md flex-col items-center gap-4 px-5 pt-2 text-center">
+          <div className="flex flex-col items-center gap-2">
+            {isId ? (
+              <picture>
+                <source media="(min-width: 1024px)" srcSet={BLANK} />
+                <img
+                  src="/images/hero_title_mobile.png"
+                  alt=""
+                  width={1110}
+                  height={364}
+                  className="h-auto w-full max-w-[336px] select-none"
+                />
+              </picture>
+            ) : (
+              <p
+                aria-hidden="true"
+                className="font-hero text-[44px] font-bold leading-[1.02] tracking-tight text-light-primary"
+              >
+                Find Your
+                <br />
+                Legal Tree
+              </p>
+            )}
 
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 z-[4] h-36 bg-gradient-to-b from-light-background via-light-background/70 to-transparent"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-[4] h-24 bg-gradient-to-t from-light-background via-light-background/55 to-transparent"
-      />
+            <div className="mx-auto flex max-w-[300px] flex-col gap-0.5 pt-1 font-jakarta">
+              <p className="text-[13.5px] leading-relaxed text-light-on-surface-variant text-pretty">
+                {isId
+                  ? "Bukan hafalan pasal—uji instingmu di 45 skenario nyata, lalu temukan pohon profesimu."
+                  : "No memorising articles—test your instincts in 45 real scenarios, then find your career tree."}
+              </p>
+              <span className="text-right text-[12px] font-medium text-light-primary/80">
+                {isId ? "— 16 Profesi Hukum" : "— 16 Legal Professions"}
+              </span>
+            </div>
+          </div>
 
-      {/* Centered Hero Core (Figma max-w-2xl container with max-w-xl Hero Card) */}
-      <div className="relative z-10 mx-auto flex w-full max-w-2xl flex-col items-center gap-6 text-center">
-        {/* Peeking Half-Face Tunas + Hook Text Card Unit (Figma exact width: max-w-xl / 576px) */}
-        <div className="flex w-full max-w-xl flex-col items-center">
-          {/* Peeking Half-Face Tunas Mascot stuck FLUSH to top border of Hook Card */}
-          <motion.button
-            type="button"
-            key={tunasBump}
-            initial={{ y: 18, scale: 0.94, opacity: 0 }}
-            animate={{ y: 0, scale: 1, opacity: 1 }}
-            transition={SPRING_TUNAS_POP}
-            onClick={() => {
-              setGreetingIdx((i) => (i + 1) % greetings.length);
-              setTunasBump((n) => n + 1);
-            }}
-            aria-label="Tunas mengintip di atas judul"
-            className="relative z-20 -mb-[2px] block cursor-pointer select-none rounded-t-full leading-none focus-visible:outline-2 focus-visible:outline-light-primary"
-          >
-            <svg
-              width="176"
-              height="122"
-              viewBox="0 0 176 122"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              className="block h-[96px] w-[138px] sm:h-[122px] sm:w-[176px]"
-              aria-hidden="true"
+          <div className="inline-flex items-center justify-center gap-2 pt-0.5">
+            <TunasFace strokeWidth={4} className="h-[19px] w-[26px]" />
+            <span className="font-script text-[22px] font-bold leading-none text-tunas-leaf">
+              {isId ? "bersama Tunas" : "with Tunas"}
+            </span>
+          </div>
+
+          <div className="flex w-full flex-col items-center gap-1.5">
+            <a
+              href="#pratinjau"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-light-primary px-6 py-3.5 text-label-lg tracking-wide text-light-on-primary shadow-sm transition-[transform,background-color] duration-120 ease-out hover:bg-light-primary-container active:scale-95"
             >
-              {/* Left & Right Sprout Leaves */}
-              <path
-                d="M88 42C82 28 60 12 40 16C46 34 64 44 84 44"
-                fill="#5A8F44"
-                stroke="#3D2817"
-                strokeWidth="2.5"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M88 42C94 28 116 12 136 16C130 34 112 44 92 44"
-                fill="#4A7C3A"
-                stroke="#3D2817"
-                strokeWidth="2.5"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M88 52V40"
-                stroke="#3E6B30"
-                strokeWidth="4"
-                strokeLinecap="round"
-              />
-
-              {/* Half-Face Cream Head (clipped flat & flush at bottom edge y=122) */}
-              <path
-                d="M26 122C26 84 52 50 88 50C124 50 150 84 150 122Z"
-                fill="#FAF4DF"
-                stroke="#3D2817"
-                strokeWidth="2.5"
-                strokeLinejoin="round"
-              />
-
-              {/* Eyebrows */}
-              <path
-                d="M56 76C61 73 66 73 70 75"
-                stroke="#3D2817"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-              />
-              <path
-                d="M106 75C110 73 115 73 120 76"
-                stroke="#3D2817"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-              />
-
-              {/* Soft Blush Cheeks */}
-              <ellipse cx="44" cy="112" rx="9" ry="5" fill="#E8A58B" opacity="0.55" />
-              <ellipse cx="132" cy="112" rx="9" ry="5" fill="#E8A58B" opacity="0.55" />
-
-              {/* Glasses Bridge & Temples */}
-              <path d="M29 94H42" stroke="#3D2817" strokeWidth="3" strokeLinecap="round" />
-              <path d="M134 94H147" stroke="#3D2817" strokeWidth="3" strokeLinecap="round" />
-              <path
-                d="M81 97C85 93 91 93 95 97"
-                stroke="#3D2817"
-                strokeWidth="3"
-                strokeLinecap="round"
-              />
-
-              {/* Left Eye Lens + Cursor-Following Pupil */}
-              <circle cx="62" cy="98" r="19" fill="#FFFFFF" stroke="#3D2817" strokeWidth="3" />
-              <g
-                ref={leftPupilRef}
-                style={{ transformBox: "fill-box", transformOrigin: "center" }}
-              >
-                <circle cx="62" cy="98" r="8" fill="#2B1B0E" />
-                <circle cx="65" cy="95" r="2.5" fill="#FFFFFF" />
-              </g>
-
-              {/* Right Eye Lens + Cursor-Following Pupil */}
-              <circle cx="114" cy="98" r="19" fill="#FFFFFF" stroke="#3D2817" strokeWidth="3" />
-              <g
-                ref={rightPupilRef}
-                style={{ transformBox: "fill-box", transformOrigin: "center" }}
-              >
-                <circle cx="114" cy="98" r="8" fill="#2B1B0E" />
-                <circle cx="117" cy="95" r="2.5" fill="#FFFFFF" />
-              </g>
-            </svg>
-          </motion.button>
-
-          {/* Crisp White Hook Card flush underneath Tunas (Figma max-w-xl, rounded-2xl) */}
-          <motion.div
-            initial={{ opacity: 0, y: 12, scale: 0.985 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.36, ease: EASE_UI }}
-            className="relative z-10 flex w-full flex-col items-center gap-3.5 rounded-2xl border border-light-outline-variant bg-light-surface px-6 py-7 shadow-[0_14px_34px_-14px_rgba(30,27,22,0.16)] sm:px-8 sm:py-8"
-          >
-            <h1 className="font-serif-accent text-[32px] font-semibold leading-[1.16] tracking-tight text-light-on-surface text-balance sm:text-[48px] sm:leading-[1.14]">
-              <span className="inline-flex flex-wrap justify-center gap-x-2">
-                {headlinePrefix.map((word, idx) => (
-                  <motion.span
-                    key={word + idx}
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{
-                      duration: 0.3,
-                      delay: 0.08 + idx * 0.04,
-                      ease: EASE_UI,
-                    }}
-                  >
-                    {word}
-                  </motion.span>
-                ))}
-              </span>{" "}
-              <motion.span
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.34, delay: 0.3, ease: EASE_UI }}
-                className="font-script text-[1.24em] font-bold leading-none text-light-primary"
-              >
-                {headlineAccent}
-              </motion.span>
-            </h1>
-
-            {/* Interactive Tunas hint pill */}
-            <p className="inline-flex items-center rounded-full border border-light-outline-variant bg-light-surface-container-low px-4 py-1 text-[12px] font-medium text-light-on-surface-variant">
-              {greetings[greetingIdx]}
-            </p>
-          </motion.div>
+              {isId ? "Mulai Uji Insting" : "Test Your Instincts"}
+              <Icon name="arrow_forward" size={16} />
+            </a>
+            <span className="text-label-sm text-light-on-surface-variant tabular-nums">
+              {isId ? "45 Skenario · Gratis" : "45 Scenarios · Free"}
+            </span>
+          </div>
         </div>
 
-        {/* High-Contrast Pill CTA with Crisp White Outline Ring (Figma exact ring-2 ring-white) */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.34, delay: 0.32, ease: EASE_UI }}
-          className="flex flex-col items-center gap-5 pt-1"
-        >
-          <a
-            href="#pratinjau"
-            className="inline-flex items-center justify-center gap-2 rounded-full border-2 border-white bg-light-primary px-7 py-3.5 text-[14px] font-semibold text-white ring-2 ring-white/90 shadow-[0_14px_30px_-10px_rgba(20,45,14,0.48)] transition-[transform,background-color] duration-120 ease-out hover:bg-light-primary-container active:scale-[0.97]"
+        <div className="relative z-10 mt-1 flex w-full flex-1 items-end justify-center">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-0 h-[416px] w-[316px] rounded-t-full bg-gradient-to-b from-light-surface/70 via-light-surface/35 to-transparent"
+          />
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 480 480"
+            fill="none"
+            stroke="currentColor"
+            preserveAspectRatio="xMidYMax slice"
+            className="pointer-events-none absolute inset-0 h-full w-full text-light-primary"
           >
-            <span>
-              {locale === "id"
-                ? "Coba Pratinjau Interaktif"
-                : "Try Interactive Preview"}
-            </span>
-            <Icon name="arrow_downward" size={16} />
+            <path d="M-24 480V196C-24 134 22 88 80 88C138 88 184 134 184 196V480M296 480V196C296 134 342 88 400 88C458 88 504 134 504 196V480" strokeOpacity="0.11" strokeWidth="1.25" />
+            <path d="M96 480V190C96 96 160 36 240 36C320 36 384 96 384 190V480" strokeOpacity="0.2" strokeWidth="1.5" />
+            <circle cx="240" cy="186" r="108" strokeOpacity="0.14" strokeWidth="1.2" />
+            <path d="M0 196H480M170 196V480" strokeOpacity="0.09" />
+          </svg>
+          <img
+            src="/images/hero_statue.png"
+            alt={STATUE_ALT[locale]}
+            width={830}
+            height={1278}
+            fetchPriority="high"
+            className="relative z-10 h-auto w-[308px] drop-shadow-md"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-24 bg-gradient-to-t from-light-background via-light-background/85 to-transparent"
+          />
+          <a
+            href="#profesi"
+            className="absolute bottom-4 z-30 inline-flex items-center gap-2 rounded-full border border-light-outline-variant bg-light-surface/95 px-3.5 py-2 text-label-sm text-light-on-surface shadow-sm transition-colors duration-120 hover:border-light-primary/40"
+          >
+            <Icon name="park" size={14} className="text-light-primary" />
+            {isId ? "Jelajahi 16 Pohon Profesi" : "Explore 16 Career Trees"}
+            <Icon name="expand_more" size={14} className="text-light-on-surface-variant" />
           </a>
+        </div>
+      </div>
 
-          {/* 3 Botanical Highlight Badges on crisp white pill bar (Desktop single pill, Mobile 3-col clean grid) */}
-          <div className="grid w-full max-w-md grid-cols-3 gap-2 rounded-2xl border border-light-outline-variant bg-light-surface px-3 py-3 shadow-[0_10px_28px_-12px_rgba(30,27,22,0.14)] sm:flex sm:w-auto sm:max-w-none sm:items-center sm:justify-center sm:gap-7 sm:rounded-full sm:px-7 sm:py-3.5">
-            {[
-              {
-                icon: "menu_book" as const,
-                sub: locale === "id" ? "Refleksi" : "Reflection",
-                val: locale === "id" ? "45 Peristiwa" : "45 Scenarios",
-              },
-              {
-                icon: "forest" as const,
-                sub: locale === "id" ? "Karier Hukum" : "Legal Careers",
-                val: locale === "id" ? "16 Profesi" : "16 Trees",
-              },
-              {
-                icon: "verified" as const,
-                sub: locale === "id" ? "Akses Penuh" : "Full Access",
-                val: locale === "id" ? "100% Gratis" : "100% Free",
-              },
-            ].map((pill) => (
-              <div
-                key={pill.val}
-                className="flex flex-col items-center gap-1 text-center sm:flex-row sm:gap-2.5 sm:text-left"
-              >
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-light-surface-variant text-light-primary">
-                  <Icon name={pill.icon} size={15} />
+      {/* ---------- Desktop: Title Var 1 ---------- */}
+      <div className="relative hidden pb-12 pt-[440px] lg:block">
+        <GroveSilhouette className="left-0" />
+        <GroveSilhouette className="right-0 -scale-x-100" />
+
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center">
+          <img
+            src="/images/hero_statue.png"
+            alt={STATUE_ALT[locale]}
+            width={830}
+            height={1278}
+            className="h-auto w-full max-w-sm drop-shadow-md"
+          />
+        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-44 bg-gradient-to-t from-light-background via-light-background/80 to-transparent"
+        />
+
+        <div className="relative z-20 mx-auto flex max-w-6xl flex-col px-6">
+          <div className="grid grid-cols-12 items-end gap-6 pb-6 font-jakarta">
+            <div className="col-span-4 flex flex-col items-start gap-2">
+              <div className="flex items-end gap-3">
+                <TunasFace
+                  strokeWidth={3}
+                  className="h-[54px] w-[72px]"
+                  leftPupilRef={leftPupilRef}
+                  rightPupilRef={rightPupilRef}
+                />
+                <span className="pb-1 text-label-sm font-semibold text-light-primary">
+                  {isId ? "Tunas · Mentor Karier" : "Tunas · Career Mentor"}
                 </span>
-                <div className="min-w-0">
-                  <p className="text-[10px] font-medium leading-tight text-light-on-surface-variant">
-                    {pill.sub}
-                  </p>
-                  <p className="text-[11px] font-semibold leading-tight text-light-on-surface sm:text-[13px]">
-                    {pill.val}
-                  </p>
-                </div>
               </div>
-            ))}
+              <p className="max-w-xs text-body-sm text-light-on-surface text-pretty">
+                {isId
+                  ? "Belajar hukum bukan soal menghafal pasal. Uji instingmu lewat 45 skenario kampus bersama Tunas, lalu temukan 16 pohon profesi hukum yang paling cocok."
+                  : "Studying law isn't about memorising articles. Test your instincts in 45 campus scenarios with Tunas, then see which of 16 legal career trees fits you best."}
+              </p>
+            </div>
+
+            <div className="col-span-4 col-start-9 flex flex-col items-end gap-2">
+              <a
+                href="#pratinjau"
+                className="inline-flex items-center justify-center rounded-full bg-light-primary px-8 py-3.5 text-label-lg tracking-wide text-light-on-primary shadow-sm transition-[transform,background-color] duration-120 ease-out hover:bg-light-primary-container active:scale-95"
+              >
+                {isId ? "Coba Sekarang" : "Try It Now"}
+              </a>
+              <span className="text-label-sm text-light-on-surface-variant tabular-nums">
+                {isId
+                  ? "16 Profesi · 45 Skenario · Gratis"
+                  : "16 Professions · 45 Scenarios · Free"}
+              </span>
+            </div>
           </div>
-        </motion.div>
+
+          <div className="pointer-events-none flex w-full select-none flex-col items-center gap-1 pt-2 text-center">
+            {isId ? (
+              <picture className="w-full">
+                <source media="(max-width: 1023px)" srcSet={BLANK} />
+                <img
+                  src="/images/hero_title_desktop.png"
+                  alt=""
+                  width={2200}
+                  height={230}
+                  className="mx-auto h-auto w-full max-w-[1160px] drop-shadow-sm"
+                />
+              </picture>
+            ) : (
+              <p
+                aria-hidden="true"
+                className="font-hero text-[84px] font-bold leading-[1.1] tracking-tight text-light-primary"
+              >
+                Find Your Legal Tree
+              </p>
+            )}
+            <svg aria-hidden="true" viewBox="0 0 320 24" fill="none" className="mt-1 h-auto w-80 text-tunas-leaf/55">
+              <path
+                d="M12 14C72 14 116 12 146 12M308 14C248 14 204 12 174 12"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+              />
+              <ellipse cx="94" cy="8" rx="11" ry="4" transform="rotate(-14 94 8)" fill="currentColor" />
+              <ellipse cx="226" cy="8" rx="11" ry="4" transform="rotate(14 226 8)" fill="currentColor" />
+            </svg>
+          </div>
+        </div>
       </div>
     </section>
   );

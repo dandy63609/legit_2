@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import {
   Caveat,
   Crimson_Pro,
+  Fraunces,
   Lora,
+  Plus_Jakarta_Sans,
   Recursive,
   Spline_Sans_Mono,
 } from "next/font/google";
@@ -46,6 +48,22 @@ const caveat = Caveat({
   display: "swap",
 });
 
+const jakartaSans = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-jakarta-sans",
+  display: "swap",
+});
+
+// Only used for the English hero title; the Indonesian titles are artwork.
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  weight: ["700"],
+  variable: "--font-fraunces",
+  display: "swap",
+  preload: false,
+});
+
 export const metadata: Metadata = {
   title: "Legit — Pohon Karier Hukum Indonesia",
   description:
@@ -60,7 +78,7 @@ export default function RootLayout({
   return (
     <html
       lang="id"
-      className={`${crimsonPro.variable} ${recursive.variable} ${splineMono.variable} ${lora.variable} ${caveat.variable}`}
+      className={`${crimsonPro.variable} ${recursive.variable} ${splineMono.variable} ${lora.variable} ${caveat.variable} ${jakartaSans.variable} ${fraunces.variable}`}
     >
       <body className="min-h-screen bg-light-background text-light-on-background antialiased">
         <Providers>{children}</Providers>
