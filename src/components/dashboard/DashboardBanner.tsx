@@ -172,6 +172,12 @@ export function DashboardBanner({
                 </button>
               );
             })}
+            <Link
+              href="/pro"
+              className="rounded-t-xl px-5 py-2.5 text-sm font-semibold text-white/85 transition-[background-color,color] duration-120 hover:bg-white/15 hover:text-white"
+            >
+              Pro
+            </Link>
           </nav>
 
           <Link

@@ -7,6 +7,7 @@ export type IconName =
   | "arrow_downward"
   | "arrow_forward"
   | "arrow_upward"
+  | "auto_awesome"
   | "autoplay"
   | "balance"
   | "bolt"
@@ -34,7 +35,9 @@ export type IconName =
   | "monitoring"
   | "notifications"
   | "park"
+  | "pause"
   | "person"
+  | "play"
   | "publish"
   | "refresh"
   | "school"
@@ -64,6 +67,12 @@ const PATHS: Record<IconName, React.ReactNode> = {
   arrow_downward: <path d="M12 5v14M19 12l-7 7-7-7" />,
   arrow_forward: <path d="M5 12h14M12 5l7 7-7 7" />,
   arrow_upward: <path d="M12 19V5M5 12l7-7 7 7" />,
+  auto_awesome: (
+    <>
+      <path d="M10 4l1.8 5.2L17 11l-5.2 1.8L10 18l-1.8-5.2L3 11l5.2-1.8L10 4z" />
+      <path d="M18.5 3v4M16.5 5h4M18.5 16v4M16.5 18h4" />
+    </>
+  ),
   autoplay: (
     <>
       <path d="M21 12a9 9 0 1 1-2.64-6.36" />
@@ -177,6 +186,8 @@ const PATHS: Record<IconName, React.ReactNode> = {
       <path d="M12 3l5 7h-3l4 6H6l4-6H7l5-7zM12 16v5M9 21h6" />
     </>
   ),
+  pause: <path d="M9 5v14M15 5v14" />,
+  play: <path d="M8 5l11 7-11 7V5z" />,
   person: (
     <>
       <circle cx="12" cy="8" r="4" />
