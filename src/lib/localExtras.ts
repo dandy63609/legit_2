@@ -24,40 +24,8 @@ export interface DeviceProfileEntry {
 const TODOS_PREFIX = "legit.v1.todos.";
 const PROFILES_KEY = "legit.v1.device.profiles";
 
-export const DEFAULT_TODOS: DashboardTodoItem[] = [
-  {
-    id: "todo-1",
-    title: "Unggah transkrip nilai Fakultas Hukum",
-    subtitle: "Persiapan Berkas · Beasiswa Riset",
-    dueLabel: "Selesai",
-    completed: true,
-  },
-  {
-    id: "todo-2",
-    title: "Siapkan esai motivasi 500 kata",
-    subtitle: "Beasiswa & Lomba",
-    dueLabel: "9 Des",
-    completed: false,
-  },
-  {
-    id: "todo-3",
-    title: "Lengkapi CV riset & pengalaman organisasi FH",
-    subtitle: "Portofolio Karier",
-    dueLabel: "18 Des",
-    completed: false,
-  },
-];
-
 export function loadUserTodos(userId: string): DashboardTodoItem[] {
-  const saved = safeReadJson<DashboardTodoItem[] | null>(
-    `${TODOS_PREFIX}${userId}`,
-    null
-  );
-  if (!saved) {
-    safeWriteJson(`${TODOS_PREFIX}${userId}`, DEFAULT_TODOS);
-    return DEFAULT_TODOS;
-  }
-  return saved;
+  return safeReadJson<DashboardTodoItem[]>(`${TODOS_PREFIX}${userId}`, []);
 }
 
 export function saveUserTodos(userId: string, items: DashboardTodoItem[]): void {

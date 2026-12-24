@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { useApp } from "@/context/AppContext";
+import { Reveal } from "@/components/motion/Reveal";
 import { Icon } from "@/components/ui/Icon";
 import type { BilingualText } from "@/types/legit";
 
@@ -126,16 +127,18 @@ export function Footer() {
         aria-hidden="true"
         className="pointer-events-none relative mx-auto mt-16 flex w-fit select-none justify-center font-display text-[clamp(150px,30vw,400px)] font-semibold leading-[0.8] tracking-[-0.04em] md:mt-20"
       >
-        {/* Sized in em so Tunas stays seated on the letters at every width */}
-        <img
-          src="/images/tunas-reading-small.webp"
-          alt=""
-          loading="lazy"
-          className="absolute bottom-[0.47em] left-[35%] h-[0.38em] w-[0.38em] object-contain drop-shadow-md"
-        />
-        <span className="bg-gradient-to-b from-white via-white/90 to-white/25 bg-clip-text pr-[0.04em] text-transparent">
-          Legit
-        </span>
+        <Reveal className="relative">
+          {/* Sized in em so Tunas stays seated on the letters at every width */}
+          <img
+            src="/images/tunas-reading-small.webp"
+            alt=""
+            loading="lazy"
+            className="absolute bottom-[0.47em] left-[35%] h-[0.38em] w-[0.38em] object-contain drop-shadow-md"
+          />
+          <span className="bg-gradient-to-b from-white via-white/90 to-white/25 bg-clip-text pr-[0.04em] text-transparent">
+            Legit
+          </span>
+        </Reveal>
       </div>
 
       <div className="relative border-t border-white/60 bg-white/55 backdrop-blur-md">

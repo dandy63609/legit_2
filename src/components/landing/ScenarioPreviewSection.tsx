@@ -6,6 +6,7 @@ import { useApp } from "@/context/AppContext";
 import { LANDING_PREVIEW_EVENTS, LANDING_TREES } from "@/data/landing";
 import { CAREER_TREES, DIMENSION_ORDER } from "@/data/trees";
 import { EASE_TREE, EASE_UI } from "@/lib/motion";
+import { Reveal } from "@/components/motion/Reveal";
 import { Icon } from "@/components/ui/Icon";
 import type { ChoiceLetter, DimensionCode } from "@/types/legit";
 
@@ -218,7 +219,7 @@ export function ScenarioPreviewSection() {
       className="scroll-mt-16 border-b border-light-outline-variant bg-light-background py-16 lg:py-20"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="mx-auto mb-12 flex max-w-2xl flex-col gap-3 text-center">
+        <Reveal className="mx-auto mb-12 flex max-w-2xl flex-col gap-3 text-center">
           <h2 className="font-display text-display-md-mobile text-light-on-surface text-balance lg:text-display-md">
             {isId ? "Coba 3 skenario di bawah. Sekarang." : "Try 3 scenarios below. Right now."}
           </h2>
@@ -227,9 +228,9 @@ export function ScenarioPreviewSection() {
               ? "Rekomendasi ini hanya preview, untuk melihat hasil rekomendasi yang lebih akurat ayo masuk bersama Tunas!"
               : "This recommendation is just a preview—to get a more accurate result, join in with Tunas!"}
           </p>
-        </div>
+        </Reveal>
 
-        <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
+        <Reveal from="scale" className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
           {/* Left: scenario card */}
           <div className={`${cardClass} gap-6`}>
             <div className="flex items-center justify-between gap-4">
@@ -412,7 +413,7 @@ export function ScenarioPreviewSection() {
               </p>
             </div>
           </div>
-        </div>
+        </Reveal>
       </div>
     </section>
   );

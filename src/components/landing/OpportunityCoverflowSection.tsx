@@ -4,7 +4,9 @@ import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } fro
 import Link from "next/link";
 import { useApp } from "@/context/AppContext";
 import { getOpportunityImage } from "@/lib/treeImages";
+import { Reveal } from "@/components/motion/Reveal";
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { formatDate } from "@/lib/opportunities";
 import type { OpportunityCategory, OpportunityListing, TrackId } from "@/types/legit";
 
 const CATEGORY_META: Record<
@@ -33,15 +35,6 @@ const FILTERS: { id: OpportunityCategory | "all"; label: { id: string; en: strin
   { id: "certification", label: { id: "Sertifikasi", en: "Certifications" } },
   { id: "event", label: { id: "Event", en: "Events" } },
 ];
-
-function formatDeadline(iso: string, locale: "id" | "en") {
-  return new Intl.DateTimeFormat(locale === "id" ? "id-ID" : "en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${iso}T00:00:00Z`));
-}
 
 /** Instagram handles open the profile; anything else opens the registration page. */
 function getSourceUrl(item: OpportunityListing) {
@@ -156,7 +149,7 @@ function OpportunityCard({
           </span>
           <span className="inline-flex items-center gap-1 rounded-full border border-light-surface/20 bg-light-on-surface/85 px-2.5 py-1 tabular-nums">
             <Icon name="calendar" size={12} />
-            {formatDeadline(item.deadline, locale)}
+            {formatDate(item.deadline, locale)}
           </span>
         </div>
       </div>
@@ -459,7 +452,7 @@ export function OpportunityCoverflowSection() {
       className="scroll-mt-16 overflow-x-clip bg-light-background py-16 lg:py-20"
     >
       <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 sm:px-6">
-        <div className="mx-auto flex max-w-2xl flex-col items-center gap-3 text-center">
+        <Reveal className="mx-auto flex max-w-2xl flex-col items-center gap-3 text-center">
           <span className="font-mono text-label-lg tracking-wider text-light-primary uppercase">
             {locale === "id" ? "Dari Refleksi ke Aksi Nyata" : "From Reflection to Action"}
           </span>
@@ -496,7 +489,7 @@ export function OpportunityCoverflowSection() {
               </button>
             ))}
           </div>
-        </div>
+        </Reveal>
 
         {previewItems.length >= MIN_ITEMS_TO_LOOP ? (
           <OpportunityConveyor key={filter} items={previewItems} />
@@ -516,7 +509,7 @@ export function OpportunityCoverflowSection() {
           </p>
         )}
 
-        <div className="flex flex-col items-center justify-between gap-5 rounded-2xl border border-light-outline-variant bg-tunas-cream p-5 md:flex-row">
+        <Reveal className="flex flex-col items-center justify-between gap-5 rounded-2xl border border-light-outline-variant bg-tunas-cream p-5 md:flex-row">
           <div className="flex items-center gap-4">
             <img
               src="/images/tunas-reading-small.webp"
@@ -540,7 +533,7 @@ export function OpportunityCoverflowSection() {
           <span className="shrink-0 rounded-full border border-light-outline-variant bg-light-surface px-3.5 py-1.5 text-label-sm text-light-on-surface-variant">
             {locale === "id" ? "Gratis dijelajahi" : "Free to explore"}
           </span>
-        </div>
+        </Reveal>
       </div>
     </section>
   );

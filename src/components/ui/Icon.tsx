@@ -12,6 +12,7 @@ export type IconName =
   | "balance"
   | "bolt"
   | "calendar"
+  | "chat"
   | "check"
   | "check_circle"
   | "checklist"
@@ -92,6 +93,7 @@ const PATHS: Record<IconName, React.ReactNode> = {
       <path d="M16 2v4M8 2v4M3 10h18" />
     </>
   ),
+  chat: <path d="M4 5h16v11H9l-5 4V5z" />,
   check: <path d="M5 13l4 4L19 7" />,
   check_circle: (
     <>

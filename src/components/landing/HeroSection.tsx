@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
+import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { useApp } from "@/context/AppContext";
 import { Icon } from "@/components/ui/Icon";
 
@@ -87,6 +88,11 @@ export function HeroSection() {
   const heroRef = useRef<HTMLElement>(null);
   const leftPupilRef = useRef<SVGCircleElement>(null);
   const rightPupilRef = useRef<SVGCircleElement>(null);
+
+  // Desktop depth: the statue sinks behind the title as the page scrolls
+  const reduced = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
+  const statueY = useTransform(scrollYProgress, [0, 1], [0, reduced ? 0 : 150]);
 
   // Tunas's eyes follow the cursor. Writes transforms directly: no re-renders.
   useEffect(() => {
@@ -206,7 +212,7 @@ export function HeroSection() {
             width={830}
             height={1278}
             fetchPriority="high"
-            className="relative z-10 h-auto w-[308px] drop-shadow-md"
+            className="legit-hero-rise relative z-10 h-auto w-[308px] drop-shadow-md"
           />
           <div
             aria-hidden="true"
@@ -225,18 +231,23 @@ export function HeroSection() {
 
       {/* ---------- Desktop: Title Var 1 ---------- */}
       <div className="relative hidden pb-12 pt-[440px] lg:block">
-        <GroveSilhouette className="left-0" />
-        <GroveSilhouette className="right-0 -scale-x-100" />
+        <div className="pointer-events-none absolute inset-0">
+          <GroveSilhouette className="left-0" />
+          <GroveSilhouette className="right-0 -scale-x-100" />
+        </div>
 
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center">
+        <motion.div
+          style={{ y: statueY, willChange: "transform" }}
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center"
+        >
           <img
             src="/images/hero_statue.webp"
             alt={STATUE_ALT[locale]}
             width={830}
             height={1278}
-            className="h-auto w-full max-w-sm drop-shadow-md"
+            className="legit-hero-rise h-auto w-full max-w-sm drop-shadow-md"
           />
-        </div>
+        </motion.div>
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-44 bg-gradient-to-t from-light-background via-light-background/80 to-transparent"

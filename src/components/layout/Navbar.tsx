@@ -5,6 +5,14 @@ import Link from "next/link";
 import { useApp } from "@/context/AppContext";
 import { Icon } from "@/components/ui/Icon";
 
+const LINKS = [
+  { href: "/#perjalanan", id: "Cara kerja", en: "How it works" },
+  { href: "/#profesi", id: "Profesi", en: "Professions" },
+  { href: "/#peluang", id: "Peluang", en: "Opportunities" },
+  { href: "/#paket", id: "Harga", en: "Pricing" },
+  { href: "/#faq", id: "FAQ", en: "FAQ" },
+] as const;
+
 export function Navbar() {
   const { locale, setLocale, currentUser } = useApp();
   const isId = locale === "id";
@@ -12,7 +20,7 @@ export function Navbar() {
   return (
     <header className="pointer-events-none fixed inset-x-0 top-3 z-40 px-3 md:top-4">
       {/* Glass pill: translucent white + blur, with a bright inner top edge */}
-      <div className="pointer-events-auto mx-auto flex max-w-[420px] items-center justify-between gap-3 rounded-full border border-white/70 bg-white/55 ring-1 ring-light-primary/10 py-1.5 pl-3 pr-1.5 shadow-[0_10px_30px_-12px_rgba(30,27,22,0.25),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-xl backdrop-saturate-150 md:max-w-[720px] md:pl-4">
+      <div className="pointer-events-auto mx-auto flex max-w-[420px] items-center justify-between gap-3 rounded-full border border-white/70 bg-white/55 ring-1 ring-light-primary/10 py-1.5 pl-3 pr-1.5 shadow-[0_10px_30px_-12px_rgba(30,27,22,0.25),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-xl backdrop-saturate-150 md:max-w-[820px] md:pl-4">
         <Link
           href="/"
           className="flex items-center gap-2 rounded-full pr-1"
@@ -27,11 +35,20 @@ export function Navbar() {
           </span>
         </Link>
 
-        <p className="hidden text-label-sm text-light-on-surface-variant tabular-nums md:block">
-          {isId
-            ? "16 profesi hukum · 45 peristiwa kampus"
-            : "16 legal professions · 45 campus scenarios"}
-        </p>
+        <nav aria-label={isId ? "Navigasi utama" : "Main navigation"} className="hidden md:block">
+          <ul className="flex items-center gap-1">
+            {LINKS.map((link) => (
+              <li key={link.href}>
+                <Link
+                  href={link.href}
+                  className="rounded-full px-3 py-2 text-[13px] leading-[18px] font-medium text-light-on-surface transition-colors duration-120 hover:bg-white/80"
+                >
+                  {link[locale]}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
         <div className="flex items-center gap-1.5">
           <button

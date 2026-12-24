@@ -6,6 +6,7 @@ import { useApp } from "@/context/AppContext";
 import { LANDING_TREES } from "@/data/landing";
 import { CAREER_TREES } from "@/data/trees";
 import { EASE_TREE } from "@/lib/motion";
+import { Reveal } from "@/components/motion/Reveal";
 import { Icon } from "@/components/ui/Icon";
 
 // Matches the 1180px horizon circle in the design
@@ -100,7 +101,7 @@ export function CareerTreeWheelSection() {
       id="profesi"
       className="scroll-mt-16 overflow-hidden border-b border-light-outline-variant bg-light-background pt-16 lg:pt-20"
     >
-      <div className="mx-auto flex max-w-5xl flex-col items-center gap-2 px-6 pb-4 text-center">
+      <Reveal className="mx-auto flex max-w-5xl flex-col items-center gap-2 px-6 pb-4 text-center">
         <span className="font-mono text-label-lg tracking-wider text-light-primary uppercase">
           {locale === "id" ? "Peta 16 Pohon Karier Hukum" : "16 Legal Career Trees"}
         </span>
@@ -109,9 +110,9 @@ export function CareerTreeWheelSection() {
             ? "Putar cakrawala di bawah untuk memilih pohonmu"
             : "Spin the horizon wheel below to choose your tree"}
         </h2>
-      </div>
+      </Reveal>
 
-      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-8 px-6 py-10 lg:grid-cols-12">
+      <Reveal from="scale" className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-8 px-6 py-10 lg:grid-cols-12">
         {/* Left: tree identity */}
         <div className="flex flex-col gap-3 text-center lg:col-span-4 lg:text-left">
           <h3 className="font-display text-display-lg-mobile text-light-on-surface lg:text-display-lg">
@@ -205,7 +206,7 @@ export function CareerTreeWheelSection() {
             </div>
           </div>
         </div>
-      </div>
+      </Reveal>
 
       {/* Bottom Rotating Curved Horizon Wheel ("Cakrawala") */}
       <div

@@ -3,7 +3,14 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useApp } from "@/context/AppContext";
-import { formatRupiah, PRO_PLANS, proErrorText, startCheckout, type ProPlanId } from "@/lib/pro";
+import {
+  formatRupiah,
+  PRO_OPEN,
+  PRO_PLANS,
+  proErrorText,
+  startCheckout,
+  type ProPlanId,
+} from "@/lib/pro";
 import type { BilingualText } from "@/types/legit";
 
 const PLAN_LABEL: Record<ProPlanId, BilingualText> = {
@@ -68,7 +75,15 @@ export function PlanPicker({ initialPlan }: { initialPlan: ProPlanId }) {
         })}
       </fieldset>
 
-      {savedResult ? (
+      {!PRO_OPEN ? (
+        <button
+          type="button"
+          disabled
+          className="w-full cursor-not-allowed rounded-full border border-light-outline-variant bg-tunas-cream px-6 py-3 text-label-lg text-light-on-surface"
+        >
+          {isId ? "Segera hadir" : "Coming soon"}
+        </button>
+      ) : savedResult ? (
         <button
           type="button"
           onClick={pay}
@@ -103,9 +118,13 @@ export function PlanPicker({ initialPlan }: { initialPlan: ProPlanId }) {
         </p>
       )}
       <p className="text-body-sm text-light-on-surface-variant">
-        {isId
-          ? "Sekali bayar lewat Midtrans, tanpa perpanjangan otomatis. Beli lagi saat masih aktif akan menambah masa aktifmu."
-          : "One payment through Midtrans, with no automatic renewal. Buying again while active adds to your time."}
+        {!PRO_OPEN
+          ? isId
+            ? "Pembayaran belum dibuka. Tes, laporan lengkap, dan direktori peluang tetap gratis."
+            : "Payment isn't open yet. The test, full report, and opportunity directory stay free."
+          : isId
+            ? "Sekali bayar lewat Midtrans, tanpa perpanjangan otomatis. Beli lagi saat masih aktif akan menambah masa aktifmu."
+            : "One payment through Midtrans, with no automatic renewal. Buying again while active adds to your time."}
       </p>
     </div>
   );

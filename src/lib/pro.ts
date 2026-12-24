@@ -10,6 +10,9 @@ export {
 } from "../../supabase/functions/_shared/plans";
 export type { ProPlanId };
 
+/** Set to true once the Midtrans keys are live: until then Pohon Pro shows as "Segera hadir". */
+export const PRO_OPEN: boolean = false;
+
 export interface CurriculumStep {
   key: string;
   title: BilingualText;

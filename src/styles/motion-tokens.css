@@ -170,3 +170,44 @@
     transform: translate3d(0, 0, 0);
   }
 }
+
+/* Landing feature tabs: the bar that fills before the next tab opens */
+@keyframes legit-tab-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.legit-tab-progress {
+  animation: legit-tab-progress 7s linear forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .legit-tab-progress {
+    display: none;
+  }
+}
+
+/* Rows of a landing preview arriving one after another */
+@keyframes legit-stagger {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to { opacity: 1; transform: none; }
+}
+.legit-stagger > * > * {
+  animation: legit-stagger 420ms var(--ease-tree-grow) backwards;
+}
+.legit-stagger > * > :nth-child(2) { animation-delay: 110ms; }
+.legit-stagger > * > :nth-child(3) { animation-delay: 220ms; }
+.legit-stagger > * > :nth-child(4) { animation-delay: 330ms; }
+
+/* Hero artwork settling into place on load (transform only, so it paints right away) */
+@keyframes legit-hero-rise {
+  from { transform: translate3d(0, 36px, 0); }
+  to { transform: none; }
+}
+.legit-hero-rise {
+  animation: legit-hero-rise 900ms var(--ease-tree-grow);
+}
+@media (prefers-reduced-motion: reduce) {
+  .legit-stagger > * > *,
+  .legit-hero-rise {
+    animation: none;
+  }
+}

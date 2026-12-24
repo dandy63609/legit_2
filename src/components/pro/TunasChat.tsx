@@ -28,7 +28,14 @@ const STARTERS: BilingualText[] = [
   },
 ];
 
-export function TunasChat({ userId }: { userId: string }) {
+export function TunasChat({
+  userId,
+  fill = false,
+}: {
+  userId: string;
+  /** Fill the parent (the dashboard drawer) instead of being a card of its own. */
+  fill?: boolean;
+}) {
   const { locale } = useApp();
   const isId = locale === "id";
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -74,7 +81,9 @@ export function TunasChat({ userId }: { userId: string }) {
   return (
     <section
       aria-labelledby="tanya-tunas"
-      className="flex h-[600px] max-h-[80vh] flex-col overflow-hidden rounded-2xl border border-light-outline-variant bg-light-surface"
+      className={`flex flex-col overflow-hidden bg-light-surface ${
+        fill ? "min-h-0 flex-1" : "h-[600px] max-h-[80vh] rounded-2xl border border-light-outline-variant"
+      }`}
     >
       <div className="flex items-center gap-3 border-b border-light-outline-variant px-5 py-4">
         <img

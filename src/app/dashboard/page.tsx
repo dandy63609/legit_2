@@ -3,49 +3,31 @@
 import React, { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { AnimatePresence, motion } from "motion/react";
-import {
-  DashboardBanner,
-  type DashboardTab,
-} from "@/components/dashboard/DashboardBanner";
+import { DashboardShell, type DashboardTab } from "@/components/dashboard/DashboardShell";
+import { GoalsCard } from "@/components/dashboard/GoalsCard";
+import { ProgressCard } from "@/components/dashboard/ProgressCard";
+import { TunasDrawer } from "@/components/dashboard/TunasDrawer";
+import { MatchCard, REPORT_CARD, StrengthsCard } from "@/components/report/ReportCards";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { useApp } from "@/context/AppContext";
-import {
-  PARENT_CLUSTER_LABELS,
-  TREE_MAP,
-} from "@/data/trees";
-import { getOpportunityImage, TREE_IMAGE_MAP } from "@/lib/treeImages";
-import { EASE_UI } from "@/lib/motion";
-import type {
-  OpportunityCategory,
-  OpportunityListing,
-  TrackId,
-} from "@/types/legit";
+import { PARENT_CLUSTER_LABELS, TREE_MAP } from "@/data/trees";
+import { formatDate, getDaysLeft } from "@/lib/opportunities";
+import { getOpportunityImage } from "@/lib/treeImages";
+import type { BilingualText, OpportunityCategory, OpportunityListing } from "@/types/legit";
 
-function getCategoryLabel(cat: OpportunityCategory, locale: "id" | "en") {
-  if (locale === "en") {
-    return cat === "competition"
-      ? "Competition"
-      : cat === "certification"
-        ? "Certification"
-        : "Event";
-  }
-  return cat === "competition"
-    ? "Lomba"
-    : cat === "certification"
-      ? "Sertifikasi"
-      : "Event";
-}
+const CATEGORY_LABEL: Record<OpportunityCategory, BilingualText> = {
+  competition: { id: "Lomba", en: "Competition" },
+  certification: { id: "Sertifikasi", en: "Certification" },
+  event: { id: "Event", en: "Event" },
+};
 
-function getOpportunityMatchPct(
-  op: OpportunityListing,
-  clusterId: TrackId | undefined,
-  index: number
-) {
-  const base = clusterId && op.tracks.includes(clusterId) ? 89 : 76;
-  return Math.max(68, base - index * 3);
-}
+const FILTERS: { id: OpportunityCategory | "all"; label: BilingualText }[] = [
+  { id: "all", label: { id: "Semua", en: "All" } },
+  { id: "competition", label: CATEGORY_LABEL.competition },
+  { id: "certification", label: CATEGORY_LABEL.certification },
+  { id: "event", label: CATEGORY_LABEL.event },
+];
 
 function DashboardPageInner() {
   const searchParams = useSearchParams();
@@ -59,73 +41,43 @@ function DashboardPageInner() {
     opportunities,
     todayDate,
     todos,
-    toggleTodo,
     addTodo,
-    removeTodo,
   } = useApp();
   const isId = locale === "id";
 
-  const initialTab: DashboardTab =
-    searchParams.get("tab") === "peluang" ? "opportunities" : "summary";
-  const [activeTab, setActiveTab] = useState<DashboardTab>(initialTab);
-  const [tableFilter, setTableFilter] = useState<"all" | OpportunityCategory>("all");
-  const [peluangFilter, setPeluangFilter] = useState<"all" | OpportunityCategory>("all");
+  const [activeTab, setActiveTab] = useState<DashboardTab>(
+    searchParams.get("tab") === "peluang" ? "opportunities" : "summary"
+  );
+  const [filter, setFilter] = useState<OpportunityCategory | "all">("all");
   const [selectedOpp, setSelectedOpp] = useState<OpportunityListing | null>(null);
   const [savedNoticeId, setSavedNoticeId] = useState<string | null>(null);
-  const [newTodoTitle, setNewTodoTitle] = useState("");
-  const [showAddTodo, setShowAddTodo] = useState(false);
 
-  const primaryTree = savedResult ? TREE_MAP[savedResult.primaryTreeId] : null;
-  const primaryMatch = savedResult?.ranking[0]?.percentage ?? 0;
-  const draftCount = quizDraft ? Object.keys(quizDraft.answers).length : 0;
-  const today = todayDate || "2026-01-01";
+  const tree = savedResult ? TREE_MAP[savedResult.primaryTreeId] : null;
 
-  const activeOpportunities = useMemo(() => {
-    const open = opportunities
-      .filter((op) => !op.isArchived && op.deadline >= today)
-      .sort((a, b) => a.deadline.localeCompare(b.deadline));
-    if (!savedResult) return open;
-    const matched = open.filter((op) =>
-      op.tracks.includes(savedResult.parentClusterId)
-    );
-    const others = open.filter(
-      (op) => !op.tracks.includes(savedResult.parentClusterId)
-    );
-    return [...matched, ...others];
-  }, [opportunities, savedResult, today]);
+  /** Open listings: the student's own field first, then by deadline. */
+  const openOpportunities = useMemo(
+    () =>
+      opportunities
+        .filter((op) => !op.isArchived && (!todayDate || op.deadline >= todayDate))
+        .map((op) => ({
+          ...op,
+          onPath: Boolean(savedResult && op.tracks.includes(savedResult.parentClusterId)),
+        }))
+        .sort(
+          (a, b) => Number(b.onPath) - Number(a.onPath) || a.deadline.localeCompare(b.deadline)
+        ),
+    [opportunities, savedResult, todayDate]
+  );
+  const visibleOpportunities = openOpportunities.filter(
+    (op) => filter === "all" || op.category === filter
+  );
 
-  const tableRows = useMemo(() => {
-    if (tableFilter === "all") return activeOpportunities.slice(0, 5);
-    return activeOpportunities
-      .filter((op) => op.category === tableFilter)
-      .slice(0, 5);
-  }, [activeOpportunities, tableFilter]);
-
-  const peluangCards = useMemo(() => {
-    if (peluangFilter === "all") return activeOpportunities;
-    return activeOpportunities.filter((op) => op.category === peluangFilter);
-  }, [activeOpportunities, peluangFilter]);
-
-  const completedTodoCount = todos.filter((t) => t.completed).length;
-  const growthFraction = primaryTree
-    ? 1
-    : Math.max(draftCount / 45, 0.14);
-
-  const topOpp = activeOpportunities[0] ?? null;
-  const topOppMatch = topOpp
-    ? getOpportunityMatchPct(topOpp, savedResult?.parentClusterId, 0)
-    : 84;
-
-  const handleAddTodo = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newTodoTitle.trim()) return;
-    addTodo(
-      newTodoTitle.trim(),
-      isId ? "Target Pribadi" : "Personal Goal",
-      isId ? "Minggu ini" : "This week"
-    );
-    setNewTodoTitle("");
-    setShowAddTodo(false);
+  const deadlineLabel = (deadline: string) => {
+    const days = todayDate ? getDaysLeft(deadline, todayDate) : null;
+    if (days === null || days > 30) return formatDate(deadline, locale);
+    if (days === 0) return isId ? "Hari ini" : "Today";
+    if (isId) return `${days} hari lagi`;
+    return days === 1 ? "1 day left" : `${days} days left`;
   };
 
   // Unauthenticated gate (no landing navbar — clean focused botanical card)
@@ -174,583 +126,229 @@ function DashboardPageInner() {
     );
   }
 
+  const onPathChip = (
+    <span className="rounded-full bg-light-surface-variant px-2.5 py-0.5 text-label-sm text-light-primary">
+      {isId ? "Sejalur denganmu" : "On your path"}
+    </span>
+  );
+
   return (
-    <div className="legit-route-enter flex min-h-screen flex-col bg-light-surface-container-low">
-      {/* Stitch 04 Full-Bleed Sunlit Botanical Banner (NO landing navbar above!) */}
-      <DashboardBanner
-        user={currentUser}
+    <>
+      <DashboardShell
         locale={locale}
         onToggleLocale={() => setLocale(isId ? "en" : "id")}
-        savedResult={savedResult}
-        quizDraft={quizDraft}
         activeTab={activeTab}
         onTabChange={setActiveTab}
-      />
+        hasResult={Boolean(savedResult)}
+      >
+        {activeTab === "summary" ? (
+          <>
+            <header className="flex flex-col gap-1">
+              <h1 className="font-display text-display-lg-mobile text-light-on-surface lg:text-display-md">
+                {isId ? "Halo" : "Hi"}, {currentUser.name.split(" ")[0]}
+              </h1>
+              <p className="text-body-md text-light-on-surface-variant">
+                {savedResult
+                  ? isId
+                    ? "Ini ringkasan laporanmu dan langkah yang bisa kamu ambil berikutnya."
+                    : "Here's your report at a glance, and what you can do next."
+                  : isId
+                    ? "Selesaikan skenariomu untuk mengenal profesi yang dekat denganmu."
+                    : "Finish your scenarios to meet the professions closest to you."}
+              </p>
+            </header>
 
-      {/* Main Dashboard Content */}
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 py-7 sm:px-6">
-        <AnimatePresence mode="wait">
-          {/* TAB 1: RINGKASAN (Exact Stitch 04 3-Column Bento + Curated Table) */}
-          {activeTab === "summary" ? (
-            <motion.div
-              key="dash-summary"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.16, ease: EASE_UI }}
-              className="flex flex-col gap-5"
-            >
-              {/* 3-Column Crisp Bento Row */}
-              <section
-                aria-label="Ringkasan progres utama"
-                className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-3"
-              >
-                {/* Card 1: Pohon Karier Utama */}
-                <article className="flex h-full flex-col justify-between gap-4 rounded-xl border border-light-outline-variant/70 bg-light-surface p-6 shadow-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-light-on-surface-variant">
-                      <Icon name="forest" size={16} className="text-light-primary" />
-                      <span className="text-xs font-semibold">
-                        {isId ? "Pohon Karier Utama" : "Primary Career Tree"}
-                      </span>
-                    </div>
-                    <span className="text-xs text-light-on-surface-variant">
-                      {primaryTree
-                        ? isId
-                          ? "Tahap Daun"
-                          : "Leaves Stage"
-                        : draftCount >= 16
-                          ? isId
-                            ? "Tahap Batang"
-                            : "Trunk Stage"
-                          : isId
-                            ? "Tahap Tunas"
-                            : "Sprout Stage"}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <span className="font-display text-[38px] font-semibold leading-none text-light-on-surface tabular-nums">
-                        {primaryTree
-                          ? `${primaryMatch}%`
-                          : `${Math.round((draftCount / 45) * 100)}%`}
-                      </span>
-                      <span className="rounded-full bg-light-surface-variant px-2.5 py-0.5 text-xs font-semibold text-light-primary">
-                        {primaryTree
-                          ? isId
-                            ? "Cocok"
-                            : "Match"
-                          : isId
-                            ? "Progres"
-                            : "Progress"}
-                      </span>
-                    </div>
-                    <img
-                      src={
-                        primaryTree
-                          ? TREE_IMAGE_MAP[primaryTree.id]
-                          : "/images/tunas-reading.png"
-                      }
-                      alt={primaryTree ? primaryTree.treeName[locale] : "Tunas"}
-                      className="h-12 w-12 shrink-0 rounded-full border border-light-outline-variant bg-tunas-cream object-cover"
-                    />
-                  </div>
-
-                  {/* Crisp 3-Stage Growth Track: Tunas -> Batang -> Daun (composite scaleX) */}
-                  <div className="flex flex-col gap-2">
-                    <div className="h-3.5 w-full overflow-hidden rounded-full bg-light-surface-container-high p-0.5">
-                      <div
-                        className="h-full w-full origin-left rounded-full bg-gradient-to-r from-light-inverse-primary via-tunas-leaf to-light-primary transition-[transform] duration-300"
-                        style={{ transform: `scaleX(${growthFraction})` }}
-                      />
-                    </div>
-                    <div className="flex items-center justify-between text-[11px] text-light-on-surface-variant">
-                      <span className={growthFraction >= 0.1 ? "font-semibold text-light-primary" : ""}>
-                        Tunas
-                      </span>
-                      <span className={growthFraction >= 0.45 ? "font-semibold text-light-primary" : ""}>
-                        Batang
-                      </span>
-                      <span className={growthFraction >= 0.9 ? "font-semibold text-light-primary" : ""}>
-                        Daun
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-light-outline-variant/50 pt-3">
-                    <div className="flex items-center gap-4">
-                      <div>
-                        <p className="text-[11px] text-light-on-surface-variant">
-                          {isId ? "Pohon" : "Tree"}
-                        </p>
-                        <p className="truncate text-sm font-semibold text-light-on-surface">
-                          {primaryTree
-                            ? primaryTree.treeName[locale].replace(/^Pohon\s+/i, "")
-                            : isId
-                              ? "Benih"
-                              : "Seed"}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-[11px] text-light-on-surface-variant">
-                          {isId ? "Jalur" : "Cluster"}
-                        </p>
-                        <p className="truncate text-sm font-semibold text-light-on-surface">
-                          {primaryTree
-                            ? primaryTree.shortHubLabel[locale]
-                            : "—"}
-                        </p>
-                      </div>
-                    </div>
-
+            {savedResult && tree ? (
+              <>
+                <MatchCard
+                  result={savedResult}
+                  locale={locale}
+                  action={
                     <Link
-                      href={primaryTree ? "/result" : "/quiz?resume=1"}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-light-primary px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition-[transform,background-color] duration-120 hover:bg-light-primary-container active:scale-[0.97]"
+                      href="/result"
+                      className="mt-3 inline-flex items-center gap-2 rounded-full bg-tunas-cream px-5 py-2.5 text-label-lg text-light-primary transition-colors duration-120 hover:bg-white"
                     >
-                      <span>
-                        {primaryTree
-                          ? isId
-                            ? "Lanjutkan Progres"
-                            : "Continue Progress"
-                          : isId
-                            ? "Lanjutkan Progres"
-                            : "Continue Progress"}
-                      </span>
-                      <Icon name="arrow_forward" size={13} />
+                      {isId ? "Laporan lengkap" : "Full report"}
+                      <Icon name="arrow_forward" size={16} />
                     </Link>
-                  </div>
-                </article>
-
-                {/* Card 2: To-Do Peluang Terdaftar */}
-                <article className="flex h-full flex-col justify-between gap-3 rounded-xl border border-light-outline-variant/70 bg-light-surface p-6 shadow-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-light-on-surface-variant">
-                      <Icon name="checklist" size={16} className="text-light-primary" />
-                      <span className="text-xs font-semibold">
-                        {isId ? "To-Do Peluang Terdaftar" : "Registered To-Dos"}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-semibold text-light-primary tabular-nums">
-                        {completedTodoCount} / {todos.length}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setShowAddTodo((v) => !v)}
-                        aria-label={isId ? "Tambah To-Do" : "Add To-Do"}
-                        className="flex h-6 w-6 items-center justify-center rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-primary hover:bg-light-surface-variant"
-                      >
-                        <Icon name={showAddTodo ? "close" : "add"} size={13} />
-                      </button>
-                    </div>
-                  </div>
-
-                  {showAddTodo ? (
-                    <form onSubmit={handleAddTodo} className="flex gap-1.5">
-                      <input
-                        type="text"
-                        value={newTodoTitle}
-                        onChange={(e) => setNewTodoTitle(e.target.value)}
-                        placeholder={isId ? "Tulis target baru..." : "New task..."}
-                        className="min-w-0 flex-1 rounded-lg border border-light-outline-variant bg-light-surface-container-low px-3 py-1.5 text-xs focus:border-light-primary focus:bg-white focus:outline-none"
-                        autoFocus
-                      />
-                      <button
-                        type="submit"
-                        className="rounded-lg bg-light-primary px-3 py-1.5 text-xs font-semibold text-white"
-                      >
-                        {isId ? "Simpan" : "Add"}
-                      </button>
-                    </form>
-                  ) : null}
-
-                  <div className="flex flex-1 flex-col gap-2">
-                    {todos.slice(0, 4).map((item) => (
-                      <div
-                        key={item.id}
-                        className="group flex items-start justify-between gap-2 rounded-lg bg-light-surface-container-low p-2.5 transition-[background-color] duration-120 hover:bg-light-surface-container"
-                      >
-                        <label className="flex flex-1 cursor-pointer items-start gap-2.5">
-                          <input
-                            type="checkbox"
-                            checked={item.completed}
-                            onChange={() => toggleTodo(item.id)}
-                            className="mt-0.5 h-4 w-4 rounded border-light-outline accent-light-primary"
-                          />
-                          <div className="min-w-0 flex-1">
-                            <p
-                              className={`text-xs font-medium leading-snug ${
-                                item.completed
-                                  ? "text-light-on-surface-variant line-through"
-                                  : "text-light-on-surface"
-                              }`}
-                            >
-                              {item.title}
-                            </p>
-                            <p
-                              className={`mt-0.5 text-[11px] ${
-                                item.completed
-                                  ? "text-light-outline"
-                                  : "text-light-secondary"
-                              }`}
-                            >
-                              {item.subtitle} · {item.dueLabel}
-                            </p>
-                          </div>
-                        </label>
-                        <button
-                          type="button"
-                          onClick={() => removeTodo(item.id)}
-                          aria-label="Hapus item"
-                          className="rounded p-1 text-light-outline opacity-0 transition-opacity duration-120 hover:text-light-error group-hover:opacity-100"
-                        >
-                          <Icon name="delete" size={13} />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </article>
-
-                {/* Card 3: Peluang Terdekat (Exact Stitch Rising Bars + 3-Col Inset Pill) */}
-                <article className="flex h-full flex-col justify-between gap-4 rounded-xl border border-light-outline-variant/70 bg-light-surface p-6 shadow-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-light-on-surface-variant">
-                      <Icon name="workspace_premium" size={16} className="text-light-primary" />
-                      <span className="text-xs font-semibold">
-                        {isId ? "Peluang Terdekat" : "Nearest Opportunity"}
-                      </span>
-                    </div>
-                    <span className="text-xs text-light-on-surface-variant tabular-nums">
-                      {activeOpportunities.length}{" "}
-                      {isId ? "Terkurasi" : "Curated"}
-                    </span>
-                  </div>
-
-                  <div className="flex items-end justify-between gap-4">
-                    <div className="flex flex-col gap-0.5">
-                      <div className="flex items-center gap-2">
-                        <span className="font-display text-[38px] font-semibold leading-none text-light-on-surface tabular-nums">
-                          {topOppMatch}%
-                        </span>
-                        <span className="rounded-full bg-light-surface-variant px-2 py-0.5 text-xs font-semibold text-light-primary">
-                          {isId ? "Tinggi" : "High"}
-                        </span>
-                      </div>
-                      <span className="text-xs text-light-on-surface-variant">
+                  }
+                />
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                  <StrengthsCard result={savedResult} locale={locale} />
+                  <article className={`flex flex-col gap-4 p-6 sm:p-7 ${REPORT_CARD}`}>
+                    <div>
+                      <h2 className="text-title-lg text-light-on-surface">
+                        {isId ? "Langkah berikutnya" : "Next steps"}
+                      </h2>
+                      <p className="text-body-sm text-light-on-surface-variant">
                         {isId
-                          ? "Kecocokan terbaik minggu ini"
-                          : "Best match this week"}
-                      </span>
+                          ? `Untuk jalur ${tree.profession.id.toLowerCase()}`
+                          : `Towards ${tree.profession.en.toLowerCase()}`}
+                      </p>
                     </div>
+                    <ul className="flex flex-col gap-3">
+                      {tree.careTips[locale].map((tip) => {
+                        const saved = todos.some((t) => t.title === tip);
+                        return (
+                          <li
+                            key={tip}
+                            className="flex items-center justify-between gap-4 rounded-md bg-light-surface-variant/60 px-4 py-3"
+                          >
+                            <span className="text-body-md text-light-on-surface">{tip}</span>
+                            <button
+                              type="button"
+                              disabled={saved}
+                              onClick={() => addTodo(tip, tree.profession[locale], "")}
+                              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-light-primary/40 bg-light-surface px-3 py-1.5 text-label-sm text-light-primary transition-colors duration-120 hover:border-light-primary disabled:cursor-default disabled:border-transparent disabled:bg-transparent"
+                            >
+                              <Icon name={saved ? "check" : "add"} size={14} />
+                              {saved ? (isId ? "Tersimpan" : "Saved") : isId ? "Target" : "Goal"}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </article>
+                </div>
+              </>
+            ) : (
+              <ProgressCard draft={quizDraft} locale={locale} />
+            )}
 
-                    {/* 5 Rising Fresh Green Bars (Exact Stitch 04 Card 3) */}
-                    <div className="flex h-14 items-end gap-1.5" aria-hidden="true">
-                      <div className="h-5 w-2.5 rounded-t-xs bg-light-surface-container-highest" />
-                      <div className="h-7 w-2.5 rounded-t-xs bg-light-surface-container-highest" />
-                      <div className="h-9 w-2.5 rounded-t-xs bg-light-inverse-primary" />
-                      <div className="h-12 w-2.5 rounded-t-xs bg-tunas-leaf" />
-                      <div className="h-14 w-2.5 rounded-t-xs bg-light-primary" />
-                    </div>
-                  </div>
-
-                  {/* Recommended Best-Fit Opportunity Card -> redirects straight to Peluang tab */}
+            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+              <GoalsCard />
+              <article className={`flex flex-col gap-4 p-6 sm:p-7 ${REPORT_CARD}`}>
+                <div className="flex items-baseline justify-between gap-3">
+                  <h2 className="text-title-lg text-light-on-surface">
+                    {isId ? "Peluang untukmu" : "Opportunities for you"}
+                  </h2>
                   <button
                     type="button"
                     onClick={() => setActiveTab("opportunities")}
-                    className="group flex w-full items-center justify-between gap-3 rounded-lg border border-light-outline-variant/60 bg-light-surface-container-low p-3.5 text-left transition-[border-color,background-color] duration-120 hover:border-light-primary hover:bg-tunas-cream/55"
+                    className="cursor-pointer text-label-lg text-light-primary underline-offset-4 hover:underline"
                   >
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[10.5px] font-medium uppercase tracking-wider text-light-primary">
-                        {isId ? "Rekomendasi Paling Cocok" : "Top Recommended Match"}
-                      </p>
-                      <p className="mt-0.5 truncate text-xs font-semibold text-light-on-surface">
-                        {topOpp ? topOpp.title[locale] : "—"}
-                      </p>
-                      <p className="mt-0.5 truncate text-[11px] text-light-on-surface-variant">
-                        {topOpp
-                          ? `${topOpp.organizer} · ${isId ? "Tutup" : "Due"} ${topOpp.deadline.slice(5)}`
-                          : "—"}
-                      </p>
-                    </div>
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-light-primary px-3 py-1.5 text-[11px] font-semibold text-white transition-[background-color] duration-120 group-hover:bg-light-primary-container">
-                      <span>{isId ? "Peluang" : "Explore"}</span>
-                      <Icon name="arrow_forward" size={12} />
-                    </span>
+                    {isId ? "Lihat semua" : "See all"}
                   </button>
-                </article>
-              </section>
-
-              {/* Bottom Crucial Table: Peluang Terkurasi Untukmu (Exact Stitch 04) */}
-              <section
-                aria-label="Daftar peluang terkurasi"
-                className="flex flex-col gap-4 rounded-xl border border-light-outline-variant/70 bg-light-surface p-6 shadow-xs"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <h2 className="font-display text-[24px] font-semibold text-light-on-surface">
-                    {isId ? "Peluang Terkurasi Untukmu" : "Curated Opportunities for You"}
-                  </h2>
-
-                  <div
-                    className="flex flex-wrap items-center gap-2"
-                    role="group"
-                    aria-label="Filter kategori peluang"
-                  >
-                    {(
-                      [
-                        { id: "all", label: isId ? "Semua" : "All" },
-                        { id: "competition", label: isId ? "Lomba" : "Competition" },
-                        { id: "certification", label: isId ? "Sertifikasi" : "Certification" },
-                        { id: "event", label: "Event" },
-                      ] as const
-                    ).map((f) => (
-                      <button
-                        key={f.id}
-                        type="button"
-                        onClick={() => setTableFilter(f.id)}
-                        className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-[background-color,color,border-color] duration-120 ${
-                          tableFilter === f.id
-                            ? "bg-light-primary text-white"
-                            : "border border-light-outline-variant bg-light-surface text-light-on-surface-variant hover:border-light-primary"
-                        }`}
-                      >
-                        {f.label}
-                      </button>
+                </div>
+                {openOpportunities.length === 0 ? (
+                  <p className="py-4 text-body-md text-light-on-surface-variant">
+                    {isId ? "Belum ada peluang yang dibuka." : "Nothing is open right now."}
+                  </p>
+                ) : (
+                  <ul className="flex flex-col gap-2">
+                    {openOpportunities.slice(0, 4).map((op) => (
+                      <li key={op.id}>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedOpp(op)}
+                          className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-md border border-light-outline-variant px-4 py-3 text-left transition-colors duration-120 hover:border-light-primary"
+                        >
+                          <span className="flex min-w-0 flex-col items-start gap-1">
+                            <span className="line-clamp-2 text-label-lg text-light-on-surface">
+                              {op.title[locale]}
+                            </span>
+                            {op.onPath ? (
+                              onPathChip
+                            ) : (
+                              <span className="text-label-sm text-light-on-surface-variant">
+                                {CATEGORY_LABEL[op.category][locale]}
+                              </span>
+                            )}
+                          </span>
+                          <span className="shrink-0 font-mono text-label-sm text-light-secondary tabular-nums">
+                            {deadlineLabel(op.deadline)}
+                          </span>
+                        </button>
+                      </li>
                     ))}
-                  </div>
-                </div>
+                  </ul>
+                )}
+              </article>
+            </div>
+          </>
+        ) : (
+          <>
+            <header className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1">
+                <h1 className="font-display text-display-lg-mobile text-light-on-surface lg:text-display-md">
+                  {isId ? "Peluang" : "Opportunities"}
+                </h1>
+                <p className="text-body-md text-light-on-surface-variant">
+                  {savedResult
+                    ? isId
+                      ? `Rumpun ${PARENT_CLUSTER_LABELS[savedResult.parentClusterId].id} tampil lebih dulu.`
+                      : `${PARENT_CLUSTER_LABELS[savedResult.parentClusterId].en} comes first.`
+                    : isId
+                      ? "Selesaikan 45 skenario supaya yang sejalur denganmu tampil lebih dulu."
+                      : "Finish the 45 scenarios to see the ones on your path first."}
+                </p>
+              </div>
+              <div role="group" aria-label={isId ? "Filter kategori" : "Filter by category"} className="flex flex-wrap gap-2">
+                {FILTERS.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    aria-pressed={filter === f.id}
+                    onClick={() => setFilter(f.id)}
+                    className={`cursor-pointer rounded-full border px-4 py-2 text-label-lg transition-colors duration-120 ${
+                      filter === f.id
+                        ? "border-light-primary bg-light-primary text-light-on-primary"
+                        : "border-light-outline-variant bg-light-surface text-light-on-surface hover:border-light-primary"
+                    }`}
+                  >
+                    {f.label[locale]}
+                  </button>
+                ))}
+              </div>
+            </header>
 
-                <div className="overflow-x-auto">
-                  <table className="w-full border-collapse text-left">
-                    <thead>
-                      <tr className="bg-light-surface-container-low text-xs font-semibold text-light-on-surface-variant">
-                        <th className="rounded-l-lg px-4 py-3" scope="col">
-                          {isId ? "Program" : "Program"}
-                        </th>
-                        <th className="px-4 py-3" scope="col">
-                          {isId ? "Kategori" : "Category"}
-                        </th>
-                        <th className="px-4 py-3" scope="col">
-                          {isId ? "Kecocokan" : "Match"}
-                        </th>
-                        <th className="px-4 py-3" scope="col">
-                          {isId ? "Batas Waktu" : "Deadline"}
-                        </th>
-                        <th className="rounded-r-lg px-4 py-3 text-right" scope="col">
-                          {isId ? "Aksi" : "Action"}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-light-outline-variant/50">
-                      {tableRows.map((op, idx) => {
-                        const pct = getOpportunityMatchPct(
-                          op,
-                          savedResult?.parentClusterId,
-                          idx
-                        );
-                        return (
-                          <tr key={op.id} className="hover:bg-light-surface-container-low/60">
-                            <td className="px-4 py-3.5">
-                              <p className="text-sm font-semibold text-light-on-surface">
-                                {op.title[locale]}
-                              </p>
-                              <p className="text-xs text-light-outline">
-                                {op.organizer}
-                              </p>
-                            </td>
-                            <td className="px-4 py-3.5">
-                              <span className="rounded-full bg-light-surface-variant px-2.5 py-1 text-xs font-medium text-light-on-surface-variant">
-                                {getCategoryLabel(op.category, locale)}
-                              </span>
-                            </td>
-                            <td className="px-4 py-3.5">
-                              <span className="font-mono text-xs font-semibold text-light-primary tabular-nums">
-                                {pct}%
-                              </span>
-                            </td>
-                            <td className="px-4 py-3.5 font-mono text-xs text-light-on-surface-variant tabular-nums">
-                              {op.deadline}
-                            </td>
-                            <td className="px-4 py-3.5 text-right">
-                              <button
-                                type="button"
-                                onClick={() => setSelectedOpp(op)}
-                                className="rounded-full border border-light-outline-variant px-4 py-1.5 text-xs font-semibold text-light-on-surface transition-[border-color] duration-120 hover:border-light-primary"
-                              >
-                                {isId ? "Lihat" : "View"}
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
-            </motion.div>
-          ) : (
-            /* TAB 2: PELUANG (Exact Stitch 04 Tree Context Header + Section 4 Card Grid) */
-            <motion.div
-              key="dash-opportunities"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.16, ease: EASE_UI }}
-              className="flex flex-col gap-5"
-            >
-              {/* Tree Context Header */}
-              <section className="flex flex-col justify-between gap-4 rounded-xl border border-light-outline-variant/70 bg-light-surface p-6 shadow-xs lg:flex-row lg:items-center">
-                <div className="flex items-center gap-4">
-                  <img
-                    src={
-                      primaryTree
-                        ? TREE_IMAGE_MAP[primaryTree.id]
-                        : "/images/tunas-reading.png"
-                    }
-                    alt={primaryTree ? primaryTree.treeName[locale] : "Tunas"}
-                    className="h-16 w-16 shrink-0 rounded-xl border border-light-outline-variant bg-tunas-cream object-cover"
-                  />
-                  <div className="flex flex-col gap-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-full bg-light-surface-variant px-2.5 py-0.5 font-mono text-xs font-semibold text-light-primary">
-                        {primaryTree
-                          ? `${primaryTree.treeName[locale]} · ${primaryMatch}%`
-                          : isId
-                            ? "Semua Pohon Karier"
-                            : "All Career Trees"}
-                      </span>
-                      <span className="text-xs text-light-on-surface-variant tabular-nums">
-                        {peluangCards.length}{" "}
-                        {isId ? "Peluang Aktif" : "Active Opportunities"}
-                      </span>
+            {visibleOpportunities.length === 0 ? (
+              <p className="py-16 text-center text-body-md text-light-on-surface-variant">
+                {isId ? "Belum ada peluang yang dibuka di kategori ini." : "Nothing is open in this category right now."}
+              </p>
+            ) : (
+              <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                {visibleOpportunities.map((op, idx) => (
+                  <li key={op.id} className={`flex flex-col overflow-hidden ${REPORT_CARD}`}>
+                    <img
+                      src={getOpportunityImage(op.category, idx)}
+                      alt=""
+                      loading="lazy"
+                      className="h-36 w-full bg-tunas-cream object-cover"
+                    />
+                    <div className="flex flex-1 flex-col gap-3 p-5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-label-sm text-light-on-surface-variant">
+                          {CATEGORY_LABEL[op.category][locale]}
+                        </span>
+                        {op.onPath && onPathChip}
+                      </div>
+                      <h2 className="font-headline text-headline-lg-mobile text-light-on-surface">
+                        {op.title[locale]}
+                      </h2>
+                      <p className="text-body-sm text-light-on-surface-variant">{op.organizer}</p>
+                      <div className="mt-auto flex items-center justify-between gap-3 pt-2">
+                        <span className="font-mono text-label-sm text-light-secondary tabular-nums">
+                          {deadlineLabel(op.deadline)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedOpp(op)}
+                          className="cursor-pointer rounded-full bg-light-primary px-5 py-2 text-label-lg text-light-on-primary transition-colors duration-120 hover:bg-light-primary-container"
+                        >
+                          {isId ? "Lihat" : "View"}
+                        </button>
+                      </div>
                     </div>
-                    <h2 className="font-display text-[24px] font-semibold text-light-on-surface">
-                      {isId
-                        ? "Peluang Berdasarkan Pohon Kariermu"
-                        : "Opportunities Matched to Your Tree"}
-                    </h2>
-                    <p className="text-xs text-light-on-surface-variant">
-                      {primaryTree
-                        ? isId
-                          ? `Lomba, sertifikasi, dan event yang selaras dengan jalur ${primaryTree.profession.id}.`
-                          : `Competitions, certifications, and events aligned with ${primaryTree.profession.en}.`
-                        : isId
-                          ? "Selesaikan 45 skenario untuk mengurutkan peluang berdasarkan kecocokan pohonmu."
-                          : "Finish the 45 scenarios to rank opportunities by your tree fit."}
-                    </p>
-                  </div>
-                </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </DashboardShell>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  {(
-                    [
-                      { id: "all", label: isId ? "Semua" : "All" },
-                      { id: "competition", label: isId ? "Lomba" : "Competition" },
-                      { id: "certification", label: isId ? "Sertifikasi" : "Certification" },
-                      { id: "event", label: "Event" },
-                    ] as const
-                  ).map((f) => (
-                    <button
-                      key={f.id}
-                      type="button"
-                      onClick={() => setPeluangFilter(f.id)}
-                      className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-[background-color,color,border-color] duration-120 ${
-                        peluangFilter === f.id
-                          ? "bg-light-primary text-white"
-                          : "border border-light-outline-variant bg-light-surface text-light-on-surface-variant hover:border-light-primary"
-                      }`}
-                    >
-                      {f.label}
-                    </button>
-                  ))}
-                </div>
-              </section>
-
-              {/* Tailored Opportunities 3-Col Card Grid (Section 4 Card Format + Match %) */}
-              <section className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-2 lg:grid-cols-3">
-                {peluangCards.map((op, idx) => {
-                  const pct = getOpportunityMatchPct(
-                    op,
-                    savedResult?.parentClusterId,
-                    idx
-                  );
-                  return (
-                    <article
-                      key={op.id}
-                      className="flex h-full flex-col overflow-hidden rounded-3xl border border-light-outline-variant bg-light-surface shadow-xs"
-                    >
-                      <div className="relative h-40 w-full overflow-hidden bg-tunas-cream">
-                        <img
-                          src={getOpportunityImage(op.category, idx)}
-                          alt={op.title[locale]}
-                          className="h-full w-full object-cover object-center"
-                        />
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-light-surface via-light-surface/75 to-transparent"
-                        />
-                        <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-1.5">
-                          <span className="inline-flex items-center rounded-full border border-white/20 bg-light-on-surface/85 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-md">
-                            {getCategoryLabel(op.category, locale)}
-                          </span>
-                          <span className="inline-flex items-center rounded-full bg-light-primary px-2.5 py-1 font-mono text-[11px] font-semibold text-white tabular-nums shadow-xs">
-                            {pct}% {isId ? "Cocok" : "Fit"}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-1 flex-col justify-between gap-4 bg-light-surface px-5 pb-5 pt-1">
-                        <div className="flex flex-col gap-1">
-                          <h3 className="font-display text-[20px] font-semibold leading-snug text-light-on-surface">
-                            {op.title[locale]}
-                          </h3>
-                          <p className="text-xs text-light-on-surface-variant">
-                            {op.organizer} · {op.deadline}
-                          </p>
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedOpp(op)}
-                            className={`rounded-full px-4 py-2 text-xs font-semibold transition-[background-color,border-color] duration-120 ${
-                              idx === 0
-                                ? "bg-light-primary text-white hover:bg-light-primary-container"
-                                : "border border-light-outline-variant bg-light-surface text-light-on-surface hover:border-light-primary"
-                            }`}
-                          >
-                            {isId ? "Detail" : "Details"}
-                          </button>
-                          <span className="rounded-full border border-light-outline-variant bg-light-surface px-3 py-2 font-mono text-[11px] text-light-secondary tabular-nums">
-                            {isId ? "Tutup" : "Due"} {op.deadline.slice(5)}
-                          </span>
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
-              </section>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </main>
-
-      {/* Minimal Dashboard Footer (no bloated marketing footer) */}
-      <footer className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 border-t border-light-outline-variant/60 px-4 py-5 text-xs text-light-on-surface-variant sm:px-6">
-        <span>
-          {isId
-            ? "Legit · Pohon Karier Hukum Indonesia"
-            : "Legit · Indonesian Legal Career Tree"}
-        </span>
-        <div className="flex items-center gap-4">
-          <Link href="/quiz" className="hover:text-light-primary">
-            {isId ? "Kuesioner 45 Skenario" : "45-Scenario Quiz"}
-          </Link>
-          <Link href="/profil" className="hover:text-light-primary">
-            {isId ? "Ganti Profil" : "Switch Profile"}
-          </Link>
-        </div>
-      </footer>
+      <TunasDrawer userId={currentUser.id} />
 
       {/* Opportunity Detail Modal */}
       <Modal
@@ -758,7 +356,7 @@ function DashboardPageInner() {
         onClose={() => setSelectedOpp(null)}
         badge={
           selectedOpp
-            ? `${getCategoryLabel(selectedOpp.category, locale)} · ${selectedOpp.deadline}`
+            ? `${CATEGORY_LABEL[selectedOpp.category][locale]} · ${formatDate(selectedOpp.deadline, locale)}`
             : undefined
         }
         title={selectedOpp?.title[locale]}
@@ -812,11 +410,11 @@ function DashboardPageInner() {
                 />
                 {savedNoticeId === selectedOpp.id
                   ? isId
-                    ? "Tersimpan di To-Do!"
-                    : "Added to To-Do!"
+                    ? "Tersimpan di target"
+                    : "Saved to your goals"
                   : isId
-                    ? "Simpan ke To-Do"
-                    : "Add to To-Do"}
+                    ? "Simpan ke target"
+                    : "Save to goals"}
               </button>
               <a
                 href={selectedOpp.registrationUrl}
@@ -831,7 +429,7 @@ function DashboardPageInner() {
           </div>
         ) : null}
       </Modal>
-    </div>
+    </>
   );
 }
 

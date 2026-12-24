@@ -2,6 +2,8 @@
 
 import React, { useState } from "react";
 import { useApp } from "@/context/AppContext";
+import { PRO_OPEN } from "@/lib/pro";
+import { Reveal } from "@/components/motion/Reveal";
 import { Icon } from "@/components/ui/Icon";
 
 const FAQ_ITEMS = [
@@ -30,10 +32,15 @@ const FAQ_ITEMS = [
       id: "Bagaimana cara membayar Pohon Pro?",
       en: "How do I pay for Pohon Pro?",
     },
-    a: {
-      id: "Kamu membayar sekali untuk 1 atau 12 bulan lewat Midtrans, misalnya dengan QRIS, GoPay, atau transfer bank. Tidak ada perpanjangan otomatis. Kurikulum yang sudah dibuat tetap bisa kamu baca setelah masa aktif habis.",
-      en: "You pay once for 1 or 12 months through Midtrans, for example with QRIS, GoPay, or a bank transfer. Nothing renews automatically. You can still read your curriculum after your access ends.",
-    },
+    a: PRO_OPEN
+      ? {
+          id: "Kamu membayar sekali untuk 1 atau 12 bulan lewat Midtrans, misalnya dengan QRIS, GoPay, atau transfer bank. Tidak ada perpanjangan otomatis. Kurikulum yang sudah dibuat tetap bisa kamu baca setelah masa aktif habis.",
+          en: "You pay once for 1 or 12 months through Midtrans, for example with QRIS, GoPay, or a bank transfer. Nothing renews automatically. You can still read your curriculum after your access ends.",
+        }
+      : {
+          id: "Pohon Pro segera hadir, jadi belum bisa dibayar sekarang. Nanti kamu membayar sekali untuk 1 atau 12 bulan, tanpa perpanjangan otomatis.",
+          en: "Pohon Pro is coming soon, so you can't pay for it yet. You will pay once for 1 or 12 months, with no automatic renewal.",
+        },
   },
   {
     q: {
@@ -78,7 +85,7 @@ export function FaqSection() {
       className="w-full scroll-mt-16 border-t border-light-outline-variant/60 bg-light-background py-16"
     >
       <div className="mx-auto grid max-w-6xl grid-cols-1 items-start gap-10 px-6 lg:grid-cols-12 lg:gap-12">
-        <div className="flex flex-col gap-8 lg:col-span-5">
+        <Reveal className="flex flex-col gap-8 lg:col-span-5">
           <div className="flex flex-col gap-3">
             <span className="inline-flex items-center gap-2 font-mono text-label-sm tracking-wider text-light-primary uppercase">
               <Icon name="eco" size={14} />
@@ -117,53 +124,66 @@ export function FaqSection() {
               {isId ? "Mulai Refleksi Gratis" : "Start Free Reflection"}
             </a>
           </div>
-        </div>
+        </Reveal>
 
         <div className="flex flex-col gap-3.5 lg:col-span-7">
           {FAQ_ITEMS.map((item, idx) => {
             const open = openIdx === idx;
             return (
-              <div
-                key={item.q.id}
-                className="rounded-lg border border-light-outline-variant bg-light-surface-container-low"
-              >
-                <h3>
-                  <button
-                    type="button"
-                    aria-expanded={open}
-                    aria-controls={`faq-panel-${idx}`}
-                    onClick={() => setOpenIdx(open ? null : idx)}
-                    className="flex w-full cursor-pointer items-center justify-between gap-4 px-6 py-5 text-left font-display text-title-lg text-light-on-surface"
-                  >
-                    {item.q[locale]}
-                    <span
-                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors duration-120 ${
-                        open
-                          ? "bg-light-primary text-light-on-primary"
-                          : "bg-light-surface-container-high text-light-on-surface"
-                      }`}
-                    >
-                      <Icon
-                        name="expand_more"
-                        size={16}
-                        className={`transition-transform duration-160 ${open ? "rotate-180" : ""}`}
-                      />
-                    </span>
-                  </button>
-                </h3>
+              <Reveal key={item.q.id} delay={idx * 0.05}>
                 <div
-                  id={`faq-panel-${idx}`}
-                  className="legit-accordion"
-                  data-open={open ? "true" : "false"}
-                  inert={!open}
+                  className={`overflow-hidden rounded-lg border border-l-4 border-light-outline-variant transition-colors duration-120 ${
+                    open
+                      ? "border-l-light-primary bg-light-surface-container-low"
+                      : "bg-light-surface"
+                  }`}
                 >
-                  <div>
-                    <p className="px-6 pb-5 text-body-sm leading-relaxed text-light-on-surface-variant text-pretty">
-                      {item.a[locale]}
-                    </p>
+                  <h3>
+                    <button
+                      type="button"
+                      aria-expanded={open}
+                      aria-controls={`faq-panel-${idx}`}
+                      onClick={() => setOpenIdx(open ? null : idx)}
+                      className="flex w-full cursor-pointer items-center justify-between gap-4 px-6 py-5 text-left font-display text-title-lg text-light-on-surface"
+                    >
+                      <span className="flex items-baseline gap-4">
+                        <span
+                          aria-hidden="true"
+                          className="font-mono text-label-sm text-light-primary"
+                        >
+                          {String(idx + 1).padStart(2, "0")}
+                        </span>
+                        {item.q[locale]}
+                      </span>
+                      <span
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors duration-120 ${
+                          open
+                            ? "bg-light-primary text-light-on-primary"
+                            : "bg-light-surface-container-high text-light-on-surface"
+                        }`}
+                      >
+                        <Icon
+                          name="expand_more"
+                          size={16}
+                          className={`transition-transform duration-160 ${open ? "rotate-180" : ""}`}
+                        />
+                      </span>
+                    </button>
+                  </h3>
+                  <div
+                    id={`faq-panel-${idx}`}
+                    className="legit-accordion"
+                    data-open={open ? "true" : "false"}
+                    inert={!open}
+                  >
+                    <div>
+                      <p className="pb-5 pl-[60px] pr-6 text-body-sm leading-relaxed text-light-on-surface-variant text-pretty">
+                        {item.a[locale]}
+                      </p>
+                    </div>
                   </div>
                 </div>
-              </div>
+              </Reveal>
             );
           })}
         </div>

@@ -124,13 +124,26 @@
   --shadow-botanical: 0 12px 32px -8px rgba(30, 27, 22, 0.08);
 }
 
+/* Screens too short for the full-height scenario scroll-through on the landing page */
+@custom-variant short {
+  @media (max-height: 760px), (max-width: 639px) and (max-height: 830px) {
+    @slot;
+  }
+}
+@custom-variant shorter {
+  @media (max-width: 639px) and (max-height: 700px) {
+    @slot;
+  }
+}
+
 html {
   background-color: #FFFFFF;
   color: #1E1B16;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html {
+  /* On the landing page Lenis eases the scroll instead */
+  html:not(.lenis) {
     scroll-behavior: smooth;
   }
 }
