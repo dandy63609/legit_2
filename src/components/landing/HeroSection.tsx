@@ -118,7 +118,7 @@ export function HeroSection() {
       </h1>
 
       <img
-        src="/images/hero_forest.jpg"
+        src="/images/hero_forest-soft.webp"
         alt=""
         className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-10 mix-blend-multiply lg:opacity-[0.07]"
       />
@@ -201,7 +201,7 @@ export function HeroSection() {
             <path d="M0 196H480M170 196V480" strokeOpacity="0.09" />
           </svg>
           <img
-            src="/images/hero_statue.png"
+            src="/images/hero_statue.webp"
             alt={STATUE_ALT[locale]}
             width={830}
             height={1278}
@@ -230,7 +230,7 @@ export function HeroSection() {
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center">
           <img
-            src="/images/hero_statue.png"
+            src="/images/hero_statue.webp"
             alt={STATUE_ALT[locale]}
             width={830}
             height={1278}

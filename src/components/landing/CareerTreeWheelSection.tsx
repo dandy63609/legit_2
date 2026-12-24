@@ -1,16 +1,18 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useApp } from "@/context/AppContext";
 import { LANDING_TREES } from "@/data/landing";
 import { CAREER_TREES } from "@/data/trees";
-import { EASE_TREE, SPRING_WHEEL } from "@/lib/motion";
+import { EASE_TREE } from "@/lib/motion";
 import { Icon } from "@/components/ui/Icon";
 
 // Matches the 1180px horizon circle in the design
 const ARC_STEP_DEG = 14.5;
 const ARC_RADIUS_PX = 590;
+
+const treeImage = (id: string) => `/images/tree_${id}-wheel.webp`;
 
 /** Design copy joined with the canonical tree profile (names, English labels). */
 const WHEEL_TREES = LANDING_TREES.map((copy) => ({
@@ -24,11 +26,36 @@ export function CareerTreeWheelSection() {
   const [direction, setDirection] = useState<1 | -1>(1);
   const [detailOpen, setDetailOpen] = useState(false);
 
+  const sectionRef = useRef<HTMLElement>(null);
+  const [nearby, setNearby] = useState(false);
   const dragStartX = useRef<number | null>(null);
   const didDrag = useRef(false);
 
   const total = WHEEL_TREES.length;
   const { copy, tree } = WHEEL_TREES[activeIndex];
+
+  // Fetch the neighbouring trees before they're needed, so a spin never shows a blank tree
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        setNearby(true);
+        observer.disconnect();
+      },
+      { rootMargin: "400px" }
+    );
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!nearby) return;
+    for (const delta of [1, -1, 2, -2]) {
+      new Image().src = treeImage(WHEEL_TREES[(activeIndex + delta + total) % total].tree.id);
+    }
+  }, [nearby, activeIndex, total]);
 
   const stepWheel = (delta: number) => {
     if (delta === 0) return;
@@ -53,7 +80,11 @@ export function CareerTreeWheelSection() {
     if (dragStartX.current === null) return;
     const dx = e.clientX - dragStartX.current;
     if (Math.abs(dx) >= 44) {
-      didDrag.current = true;
+      if (!didDrag.current) {
+        didDrag.current = true;
+        // Keep following the finger or mouse even when it leaves the wheel
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }
       stepWheel(dx < 0 ? 1 : -1);
       dragStartX.current = e.clientX;
     }
@@ -65,6 +96,7 @@ export function CareerTreeWheelSection() {
 
   return (
     <section
+      ref={sectionRef}
       id="profesi"
       className="scroll-mt-16 overflow-hidden border-b border-light-outline-variant bg-light-background pt-16 lg:pt-20"
     >
@@ -106,22 +138,29 @@ export function CareerTreeWheelSection() {
             <AnimatePresence mode="wait" initial={false} custom={direction}>
               <motion.img
                 key={tree.id}
-                src={`/images/tree_${tree.id}.jpg`}
+                src={treeImage(tree.id)}
                 alt={
                   locale === "id"
                     ? `Ilustrasi ${tree.treeName.id} (${copy.role})`
                     : `${tree.treeName.en} illustration (${tree.profession.en})`
                 }
                 loading="lazy"
-                initial={{ opacity: 0, x: direction * 26, scale: 0.95 }}
-                animate={{ opacity: 1, x: 0, scale: 1 }}
-                exit={{ opacity: 0, x: direction * -22, scale: 0.96 }}
+                initial={{
+                  opacity: 0,
+                  transform: `translateX(${direction * 26}px) scale(0.95)`,
+                }}
+                animate={{ opacity: 1, transform: "translateX(0px) scale(1)" }}
+                exit={{
+                  opacity: 0,
+                  transform: `translateX(${direction * -22}px) scale(0.96)`,
+                  transition: { duration: 0.12 },
+                }}
                 transition={{ duration: 0.28, ease: EASE_TREE }}
                 className="tree-radial-mask h-full w-full object-contain mix-blend-multiply"
               />
             </AnimatePresence>
             <img
-              src="/images/tunas-reading.png"
+              src="/images/tunas-reading-small.webp"
               alt=""
               loading="lazy"
               className="pointer-events-none absolute bottom-2 right-2 h-20 w-20 object-contain mix-blend-multiply lg:h-24 lg:w-24"
@@ -174,7 +213,7 @@ export function CareerTreeWheelSection() {
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        className="relative mt-2 w-full cursor-grab select-none overflow-hidden pb-12 pt-10 active:cursor-grabbing"
+        className="relative mt-2 w-full cursor-grab touch-pan-y select-none overflow-hidden pb-12 pt-10 active:cursor-grabbing"
       >
         {/* True Compact Semicircle Rising from Bottom Edge (equal width & height = true circle!) */}
         <div
@@ -235,7 +274,7 @@ export function CareerTreeWheelSection() {
                       : 0.12;
 
               return (
-                <motion.button
+                <button
                   key={item.id}
                   type="button"
                   role="option"
@@ -246,16 +285,9 @@ export function CareerTreeWheelSection() {
                     if (didDrag.current) return;
                     stepWheel(offset);
                   }}
-                  initial={false}
-                  animate={{
-                    x: arcX,
-                    y: arcY,
-                    rotate: angleDeg * 0.4,
-                    scale: isCenter ? 1.02 : absOffset === 1 ? 0.92 : 0.82,
-                    opacity: targetOpacity,
-                  }}
-                  transition={SPRING_WHEEL}
                   style={{
+                    transform: `translate(${arcX.toFixed(2)}px, ${arcY.toFixed(2)}px) rotate(${(angleDeg * 0.4).toFixed(2)}deg) scale(${isCenter ? 1.02 : absOffset === 1 ? 0.92 : 0.82})`,
+                    opacity: targetOpacity,
                     left: "50%",
                     top: "8px",
                     marginLeft: "-90px",
@@ -263,7 +295,7 @@ export function CareerTreeWheelSection() {
                     pointerEvents: absOffset <= 2 ? "auto" : "none",
                     zIndex: isCenter ? 20 : 10 - absOffset,
                   }}
-                  className={`absolute inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full transition-colors duration-160 ${
+                  className={`absolute inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full transition-[transform,opacity] duration-[420ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
                     isCenter
                       ? "bg-light-primary px-4 py-2 text-title-md text-light-on-primary shadow-md"
                       : "px-2.5 py-1.5 text-body-sm text-light-on-surface-variant hover:text-light-on-surface"
@@ -271,7 +303,7 @@ export function CareerTreeWheelSection() {
                 >
                   {isCenter ? <Icon name="park" size={15} /> : null}
                   <span>{item.treeName[locale]}</span>
-                </motion.button>
+                </button>
               );
             })}
           </div>

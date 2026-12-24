@@ -125,9 +125,14 @@
 }
 
 html {
-  scroll-behavior: smooth;
   background-color: #FFFFFF;
   color: #1E1B16;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 body {

@@ -18,7 +18,7 @@ export function Navbar() {
           className="flex items-center gap-2 rounded-full pr-1"
         >
           <img
-            src="/images/legit-emblem.png"
+            src="/images/legit-emblem-small.webp"
             alt=""
             className="h-7 w-7 shrink-0 object-contain md:h-8 md:w-8"
           />
@@ -51,7 +51,7 @@ export function Navbar() {
             {currentUser ? (
               <>
                 <img
-                  src="/images/tunas-avatar.png"
+                  src="/images/tunas-avatar-small.webp"
                   alt=""
                   className="h-5 w-5 rounded-full bg-tunas-cream object-cover"
                 />

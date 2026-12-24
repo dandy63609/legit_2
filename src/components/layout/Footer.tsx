@@ -62,7 +62,7 @@ export function Footer() {
           <div className="flex flex-col items-start lg:col-span-6">
             <div className="flex items-center gap-2.5">
               <img
-                src="/images/legit-emblem.png"
+                src="/images/legit-emblem-small.webp"
                 alt=""
                 loading="lazy"
                 className="h-9 w-9 object-contain"
@@ -128,7 +128,7 @@ export function Footer() {
       >
         {/* Sized in em so Tunas stays seated on the letters at every width */}
         <img
-          src="/images/tunas-reading.png"
+          src="/images/tunas-reading-small.webp"
           alt=""
           loading="lazy"
           className="absolute bottom-[0.47em] left-[35%] h-[0.38em] w-[0.38em] object-contain drop-shadow-md"

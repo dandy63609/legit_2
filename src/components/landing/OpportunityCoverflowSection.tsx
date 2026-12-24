@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useApp } from "@/context/AppContext";
 import { getOpportunityImage } from "@/lib/treeImages";
@@ -58,11 +58,63 @@ const ARROW_CLASS =
 
 /** Cards drift left to right at this speed (px per second). */
 const DRIFT_SPEED = 48;
-const CARD_GAP = 24;
-/** Enough cards to fill an ultra-wide screen without a visible seam. */
-const MIN_LOOP_WIDTH = 3000;
+/** How quickly a swipe, a pause or a restart settles (higher is snappier). */
+const SETTLE_RATE = 4;
+const MAX_SWIPE_SPEED = 2400;
 /** With fewer listings than this a loop just repeats itself, so show a still row. */
 const MIN_ITEMS_TO_LOOP = 3;
+
+/** Card width, and enough cards that the loop's seam stays off screen. */
+const PHONE_ROW = { cardWidth: 290, minCards: 4 };
+const WIDE_ROW = { cardWidth: 336, minCards: 10 };
+const WIDE_QUERY = "(min-width: 640px)";
+
+function subscribeToWidth(onChange: () => void) {
+  const query = window.matchMedia(WIDE_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+const useRowSize = () =>
+  useSyncExternalStore(
+    subscribeToWidth,
+    () => window.matchMedia(WIDE_QUERY).matches,
+    () => false
+  )
+    ? WIDE_ROW
+    : PHONE_ROW;
+
+/** How much a card shrinks over its first and its second place away from the middle. */
+const SHRINK = [0.09, 0.11];
+/** Distance between the middle card and its neighbour, in card widths: they just touch. */
+const PITCH = 1 - SHRINK[0] / 2;
+
+/**
+ * Look of a card `place` places from the middle (negative is left). Cards shrink
+ * and turn away as they leave the middle, and close up so they stay side by side.
+ */
+function cardTransform(place: number, cardWidth: number) {
+  const distance = Math.abs(place);
+  let scale = 1;
+  let x = distance; // in card widths: the running total (integral) of `scale`
+  SHRINK.forEach((amount, i) => {
+    const d = Math.max(0, Math.min(distance - i, 1));
+    scale -= (amount * (1 - Math.cos(Math.PI * d))) / 2;
+    x -= amount * (d / 2 - Math.sin(Math.PI * d) / (2 * Math.PI) + Math.max(0, distance - i - 1));
+  });
+  const rotateY = Math.max(-18, Math.min(18, place * -10));
+  return `translate3d(${(Math.sign(place) * x * cardWidth).toFixed(2)}px,0,0) perspective(1100px) rotateY(${rotateY.toFixed(3)}deg) scale(${scale.toFixed(4)})`;
+}
+
+/** One full trip from the left end of the loop to the right end; the browser fills in between. */
+function cardKeyframes(count: number, cardWidth: number): Keyframe[] {
+  const half = count / 2;
+  const places = Array.from({ length: 33 }, (_, i) => i / 8 - 2).filter((p) => Math.abs(p) < half);
+  return [-half, ...places, half].map((place) => ({
+    offset: (place + half) / count,
+    transform: cardTransform(place, cardWidth),
+  }));
+}
 
 function OpportunityCard({
   item,
@@ -88,6 +140,7 @@ function OpportunityCard({
         <img
           src={getOpportunityImage(item.category, imageIndex)}
           alt=""
+          decoding="async"
           draggable={false}
           className="h-full w-full object-cover object-center"
         />
@@ -151,162 +204,173 @@ function OpportunityCard({
 }
 
 /**
- * Endless left-to-right conveyor. Every card's position, scale and tilt comes
- * from its distance to the centre, written straight to the DOM each frame so
- * React never re-renders while it moves.
+ * Endless left-to-right conveyor. While it drifts, the browser's compositor
+ * moves the cards and no JavaScript runs, so page scrolling can't make it
+ * stutter. JavaScript only steps in to follow a finger or to ease between speeds.
  */
 function OpportunityConveyor({ items }: { items: OpportunityListing[] }) {
   const { locale } = useApp();
   const [paused, setPaused] = useState(false);
+  const { cardWidth, minCards } = useRowSize();
 
-  const stageRef = useRef<HTMLDivElement>(null);
+  const count = Math.ceil(minCards / items.length) * items.length;
+  const step = cardWidth * PITCH;
+  const loop = count * step;
+
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const position = useRef(0);
-  const nudge = useRef(0);
-  const hovering = useRef(false);
+  const animations = useRef<Animation[]>([]);
+  const frame = useRef(0);
+  const velocity = useRef(0);
+  const visible = useRef(false);
+  const focused = useRef(false);
   const pausedRef = useRef(false);
-  const drag = useRef<{ x: number; id: number; moved: boolean } | null>(null);
+  const drag = useRef<{ id: number; x: number; time: number; moved: boolean } | null>(null);
   const suppressClick = useRef(false);
 
-  const copies = Math.ceil(MIN_LOOP_WIDTH / (items.length * (290 + CARD_GAP)));
-  const cards = useMemo(
-    () =>
-      Array.from({ length: copies * items.length }, (_, i) => ({
-        item: items[i % items.length],
-        imageIndex: i % items.length,
-        hidden: i >= items.length,
-      })),
-    [items, copies]
-  );
+  /** Moves the whole row by `dx` px. */
+  const shift = (dx: number) => {
+    for (const animation of animations.current) {
+      const duration = Number(animation.effect?.getTiming().duration);
+      const time = Number(animation.currentTime) + (dx / DRIFT_SPEED) * 1000;
+      animation.currentTime = ((time % duration) + duration) % duration;
+    }
+  };
 
-  const layout = useCallback(() => {
-    const step = (cardRefs.current[0]?.offsetWidth ?? 336) + CARD_GAP;
-    const loop = step * cards.length;
-    position.current = ((position.current % loop) + loop) % loop;
+  const hold = () => {
+    cancelAnimationFrame(frame.current);
+    animations.current.forEach((animation) => animation.pause());
+  };
 
-    cards.forEach((_, i) => {
-      const el = cardRefs.current[i];
-      if (!el) return;
-      let x = (i * step + position.current) % loop;
-      if (x > loop / 2) x -= loop;
-      const t = x / step;
-      const distance = Math.min(Math.abs(t), 2.5);
-      const scale = 1 - distance * 0.07;
-      const rotateY = Math.max(-22, Math.min(22, -t * 11));
-      el.style.transform = `translate3d(${x.toFixed(2)}px,0,0) perspective(1100px) rotateY(${rotateY.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
-      el.style.zIndex = String(100 - Math.round(Math.abs(t) * 10));
-      el.style.visibility = Math.abs(x) > loop / 2 - step ? "hidden" : "visible";
-    });
-    return step;
-  }, [cards]);
-
-  useEffect(() => {
-    const stage = stageRef.current;
-    if (!stage) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let frame = 0;
-    let last = 0;
-    let speed = 0;
+  /** Eases from the current speed to drifting or standing still, then hands over to the browser. */
+  const settle = () => {
+    hold();
+    if (!visible.current) return;
+    const still =
+      pausedRef.current ||
+      focused.current ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const target = still ? 0 : DRIFT_SPEED;
+    let last = performance.now();
 
     const tick = (now: number) => {
-      const dt = Math.min((now - last) / 1000, 0.05);
+      const dt = Math.max(0, Math.min((now - last) / 1000, 0.05));
       last = now;
-      const still =
-        pausedRef.current || hovering.current || drag.current || reduced.matches;
-      // Ease in and out of motion instead of stopping dead
-      speed += ((still ? 0 : DRIFT_SPEED) - speed) * Math.min(1, dt * 5);
-      const step = nudge.current * Math.min(1, dt * 7);
-      nudge.current -= step;
-      position.current += speed * dt + step;
-      layout();
-      frame = requestAnimationFrame(tick);
+      const kept = Math.exp(-dt * SETTLE_RATE);
+      const extra = velocity.current - target;
+      shift(target * dt + (extra * (1 - kept)) / SETTLE_RATE);
+      velocity.current = target + extra * kept;
+      if (Math.abs(velocity.current - target) > 2) {
+        frame.current = requestAnimationFrame(tick);
+        return;
+      }
+      velocity.current = target;
+      if (target) animations.current.forEach((animation) => animation.play());
     };
+    frame.current = requestAnimationFrame(tick);
+  };
+
+  /** Glides `dx` px on top of whatever the row is doing. */
+  const glide = (dx: number) => {
+    velocity.current += dx * SETTLE_RATE;
+    settle();
+  };
+
+  const settleRef = useRef(settle);
+  useEffect(() => {
+    settleRef.current = settle;
+  });
+
+  useEffect(() => {
+    const cards = cardRefs.current.slice(0, count).filter((el) => el !== null);
+    const duration = (loop / DRIFT_SPEED) * 1000;
+    const keyframes = cardKeyframes(count, cardWidth);
+    animations.current = cards.map((el, i) => {
+      const animation = el.animate(keyframes, { duration, iterations: Infinity });
+      animation.pause();
+      animation.currentTime = (((i * step + loop / 2) % loop) / DRIFT_SPEED) * 1000;
+      return animation;
+    });
+    velocity.current = 0;
 
     // Only run while on screen
     const observer = new IntersectionObserver(([entry]) => {
-      cancelAnimationFrame(frame);
-      if (entry.isIntersecting) {
-        last = performance.now();
-        frame = requestAnimationFrame(tick);
-      }
+      visible.current = entry.isIntersecting;
+      settleRef.current();
     });
-    layout();
-    observer.observe(stage);
+    if (cards[0]?.parentElement) observer.observe(cards[0].parentElement);
     return () => {
       observer.disconnect();
-      cancelAnimationFrame(frame);
+      cancelAnimationFrame(frame.current);
+      animations.current.forEach((animation) => animation.cancel());
+      animations.current = [];
     };
-  }, [layout]);
+  }, [count, cardWidth, step, loop]);
 
   const togglePaused = () => {
     pausedRef.current = !pausedRef.current;
     setPaused(pausedRef.current);
-  };
-
-  const move = (direction: 1 | -1) => {
-    nudge.current += direction * ((cardRefs.current[0]?.offsetWidth ?? 336) + CARD_GAP);
+    settle();
   };
 
   /** Keyboard users: bring the focused card to the middle and hold it there. */
   const handleFocus = (e: React.FocusEvent<HTMLDivElement>) => {
     if (!e.target.matches(":focus-visible")) return;
-    hovering.current = true;
     const index = cardRefs.current.findIndex((el) => el?.contains(e.target));
-    if (index < 0) return;
-    const step = layout();
-    const loop = step * cards.length;
-    let x = (index * step + position.current) % loop;
-    if (x > loop / 2) x -= loop;
-    nudge.current = -x;
+    const animation = animations.current[index];
+    if (!animation) return;
+    const progress = animation.effect?.getComputedTiming().progress ?? 0.5;
+    focused.current = true;
+    velocity.current = 0;
+    glide((0.5 - progress) * loop);
+  };
+
+  const handleBlur = () => {
+    if (!focused.current) return;
+    focused.current = false;
+    settle();
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (drag.current && drag.current.id === e.pointerId) {
-      const dx = e.clientX - drag.current.x;
-      if (!drag.current.moved && Math.abs(dx) < 6) return;
-      if (!drag.current.moved) {
-        drag.current.moved = true;
-        e.currentTarget.setPointerCapture(e.pointerId);
-      }
-      position.current += dx;
-      drag.current.x = e.clientX;
-      return;
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    const dx = e.clientX - d.x;
+    if (!d.moved) {
+      if (Math.abs(dx) < 6) return;
+      // Only a sideways swipe takes over, so scrolling the page past the row never stops it
+      d.moved = true;
+      velocity.current = 0;
+      hold();
+      e.currentTarget.setPointerCapture(e.pointerId);
     }
-    // Cursor tilt on the card under the mouse
-    if (e.pointerType !== "mouse") return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const inner = (e.target as Element).closest<HTMLElement>("[data-tilt]");
-    if (!inner) return;
-    const rect = inner.getBoundingClientRect();
-    const nx = (e.clientX - rect.left) / rect.width - 0.5;
-    const ny = (e.clientY - rect.top) / rect.height - 0.5;
-    inner.style.transform = `perspective(900px) rotateX(${(-ny * 10).toFixed(2)}deg) rotateY(${(nx * 12).toFixed(2)}deg)`;
+    const seconds = Math.max(e.timeStamp - d.time, 1) / 1000;
+    const speed = Math.max(-MAX_SWIPE_SPEED, Math.min(MAX_SWIPE_SPEED, dx / seconds));
+    velocity.current = velocity.current * 0.4 + speed * 0.6;
+    shift(dx);
+    d.x = e.clientX;
+    d.time = e.timeStamp;
   };
 
-  const endDrag = () => {
-    suppressClick.current = Boolean(drag.current?.moved);
+  const endDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
     drag.current = null;
+    suppressClick.current = Boolean(d?.moved);
+    if (!d?.moved) return;
+    // Finger rested before lifting: let go gently instead of flinging
+    if (e.timeStamp - d.time > 80) velocity.current = 0;
+    settle();
   };
 
   return (
     <div className="flex flex-col items-center gap-6">
       <div
-        ref={stageRef}
         role="group"
         aria-label={locale === "id" ? "Peluang terkurasi" : "Curated opportunities"}
-        onPointerEnter={(e) => {
-          if (e.pointerType === "mouse") hovering.current = true;
-        }}
-        onPointerLeave={() => {
-          hovering.current = false;
-        }}
         onFocus={handleFocus}
-        onBlur={() => {
-          hovering.current = false;
-        }}
+        onBlur={handleBlur}
         onPointerDown={(e) => {
           suppressClick.current = false;
-          if (e.button === 0) drag.current = { x: e.clientX, id: e.pointerId, moved: false };
+          if (e.button !== 0) return;
+          drag.current = { id: e.pointerId, x: e.clientX, time: e.timeStamp, moved: false };
         }}
         onPointerMove={handlePointerMove}
         onPointerUp={endDrag}
@@ -317,33 +381,29 @@ function OpportunityConveyor({ items }: { items: OpportunityListing[] }) {
           e.preventDefault();
           e.stopPropagation();
         }}
-        className="relative left-1/2 h-[480px] w-screen -translate-x-1/2 cursor-grab touch-pan-y select-none active:cursor-grabbing"
+        className="relative h-[480px] w-screen cursor-grab touch-pan-y select-none active:cursor-grabbing"
       >
-        {cards.map(({ item, imageIndex, hidden }, i) => (
-          <div
-            key={`${item.id}-${i}`}
-            ref={(el) => {
-              cardRefs.current[i] = el;
-            }}
-            className="absolute left-1/2 top-6 -ml-[145px] w-[290px] sm:-ml-[168px] sm:w-[336px]"
-          >
+        {Array.from({ length: count }, (_, i) => {
+          const item = items[i % items.length];
+          return (
             <div
-              data-tilt
-              onPointerLeave={(e) => {
-                e.currentTarget.style.transform = "";
+              key={`${item.id}-${i}`}
+              ref={(el) => {
+                cardRefs.current[i] = el;
               }}
-              className="transition-transform duration-200 ease-out"
+              style={{ transform: cardTransform(i > count / 2 ? i - count : i, cardWidth) }}
+              className="absolute left-1/2 top-6 -ml-[145px] w-[290px] sm:-ml-[168px] sm:w-[336px]"
             >
-              <OpportunityCard item={item} imageIndex={imageIndex} hidden={hidden} />
+              <OpportunityCard item={item} imageIndex={i % items.length} hidden={i >= items.length} />
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <div className="flex items-center gap-3">
         <button
           type="button"
-          onClick={() => move(1)}
+          onClick={() => glide(step)}
           aria-label={locale === "id" ? "Peluang sebelumnya" : "Previous opportunity"}
           className={ARROW_CLASS}
         >
@@ -367,7 +427,7 @@ function OpportunityConveyor({ items }: { items: OpportunityListing[] }) {
         </button>
         <button
           type="button"
-          onClick={() => move(-1)}
+          onClick={() => glide(-step)}
           aria-label={locale === "id" ? "Peluang berikutnya" : "Next opportunity"}
           className={ARROW_CLASS}
         >
@@ -410,8 +470,8 @@ export function OpportunityCoverflowSection() {
           </h2>
           <p className="text-body-md text-light-on-surface-variant text-pretty">
             {locale === "id"
-              ? "Kartu bergerak sendiri. Arahkan kursor untuk berhenti, atau geser untuk menjelajahi pilihan Tunas."
-              : "The cards move on their own. Hover to pause, or swipe to explore Tunas's picks."}
+              ? "Kartu bergerak sendiri. Geser untuk menjelajahi pilihan Tunas, atau jeda lewat tombol di bawah."
+              : "The cards move on their own. Swipe to explore Tunas's picks, or pause them with the button below."}
           </p>
           <div
             role="group"
@@ -459,7 +519,7 @@ export function OpportunityCoverflowSection() {
         <div className="flex flex-col items-center justify-between gap-5 rounded-2xl border border-light-outline-variant bg-tunas-cream p-5 md:flex-row">
           <div className="flex items-center gap-4">
             <img
-              src="/images/tunas-reading.png"
+              src="/images/tunas-reading-small.webp"
               alt=""
               loading="lazy"
               className="h-16 w-16 shrink-0 object-contain mix-blend-multiply"

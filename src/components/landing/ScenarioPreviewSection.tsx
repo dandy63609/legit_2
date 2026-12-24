@@ -253,9 +253,9 @@ export function ScenarioPreviewSection() {
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={step}
-                initial={{ opacity: 0, x: 16 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -16 }}
+                initial={{ opacity: 0, transform: "translateX(16px)" }}
+                animate={{ opacity: 1, transform: "translateX(0px)" }}
+                exit={{ opacity: 0, transform: "translateX(-16px)" }}
                 transition={{ duration: 0.16, ease: EASE_UI }}
                 className="flex flex-1 flex-col justify-between gap-6"
               >
@@ -364,7 +364,7 @@ export function ScenarioPreviewSection() {
             <div className="flex items-center justify-between gap-4 border-b border-light-outline-variant pb-4">
               <div className="flex items-center gap-3">
                 <img
-                  src="/images/tunas-avatar.png"
+                  src="/images/tunas-avatar-small.webp"
                   alt=""
                   className="h-11 w-11 shrink-0 rounded-full border border-light-outline-variant bg-tunas-cream object-cover"
                 />

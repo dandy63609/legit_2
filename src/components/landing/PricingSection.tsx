@@ -202,7 +202,7 @@ export function PricingSection() {
 
           <div className="relative flex w-full flex-col items-center gap-4 overflow-hidden rounded-2xl border border-light-outline-variant px-6 py-8 text-center">
             <img
-              src="/images/pricing_pond.jpg"
+              src="/images/pricing_pond.webp"
               alt=""
               loading="lazy"
               className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
@@ -213,7 +213,7 @@ export function PricingSection() {
             />
             <div className="relative flex items-center justify-center gap-2">
               <img
-                src="/images/tunas-avatar.png"
+                src="/images/tunas-avatar-small.webp"
                 alt=""
                 loading="lazy"
                 className="h-11 w-11 rounded-full border border-light-outline-variant bg-light-surface object-contain p-1 shadow-sm"

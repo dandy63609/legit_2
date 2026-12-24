@@ -18,10 +18,3 @@ export const SPRING_TUNAS_POP = {
   damping: 22,
   mass: 0.85,
 };
-
-export const SPRING_WHEEL = {
-  type: "spring" as const,
-  stiffness: 280,
-  damping: 28,
-  mass: 1,
-};

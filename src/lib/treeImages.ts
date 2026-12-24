@@ -19,13 +19,14 @@ export const TREE_IMAGE_MAP: Record<TreeId, string> = {
   cendana: "/images/tree_cendana.png",
 };
 
+/** 800px copies of the scene illustrations: sharp on phones at a fraction of the size. */
 export const OPPORTUNITY_BANNER_IMAGES: readonly string[] = [
-  "/images/03-curated-opportunities.jpg",
-  "/images/04-maba-fresh-start.jpg",
-  "/images/05-career-shifter-bridge.jpg",
-  "/images/01-mobile-story-tree.jpg",
-  "/images/02-career-tree-dossier.jpg",
-  "/images/06-free-honest-reflection.jpg",
+  "/images/03-curated-opportunities-card.jpg",
+  "/images/04-maba-fresh-start-card.jpg",
+  "/images/05-career-shifter-bridge-card.jpg",
+  "/images/01-mobile-story-tree-card.jpg",
+  "/images/02-career-tree-dossier-card.jpg",
+  "/images/06-free-honest-reflection-card.jpg",
 ];
 
 export function getOpportunityImage(category: OpportunityCategory, index: number): string {
