@@ -42,7 +42,7 @@ export function PricingSection() {
   return (
     <section
       id="paket"
-      className="w-full scroll-mt-16 border-t border-light-outline-variant/60 bg-light-background py-16 lg:py-24"
+      className="w-full scroll-mt-16 bg-light-background py-16 lg:py-24"
     >
       <div className="mx-auto flex max-w-5xl flex-col items-center gap-8 px-4 sm:px-6">
         <Reveal className="flex max-w-xl flex-col items-center gap-3 text-center">

@@ -65,15 +65,14 @@ const outline = (scores: readonly number[]) =>
 const STUDENT = DIMENSION_ORDER.map(
   (code) => SAMPLE_RESULT.dimensionScores.find((d) => d.code === code)!.score,
 );
-/** From the least similar profession to the closest one, as ranked by the scoring engine. */
+/** The least similar profession, then the closest one, as ranked by the scoring engine. */
 const RIVALS = [
   SAMPLE_RESULT.ranking[SAMPLE_RESULT.ranking.length - 1],
-  SAMPLE_RESULT.ranking[1],
   SAMPLE_RESULT.ranking[0],
 ];
 
 function Dot({ index, progress }: { index: number; progress: MotionValue<number> }) {
-  const start = 0.04 + index * 0.018;
+  const start = 0.02 + index * 0.016;
   const end = start + 0.09;
   const { x, y } = point(index, STUDENT[index]);
   const cx = useTransform(progress, [start, end], [0, x]);
@@ -89,13 +88,13 @@ export function ScoringExplainerSection() {
   const [rival, setRival] = useState(0);
 
   const { scrollYProgress } = useScroll({ target: trackRef, offset: ["start start", "end end"] });
-  const lineLength = useTransform(scrollYProgress, [0.34, 0.52], [0, 1]);
-  const lineOpacity = useTransform(scrollYProgress, [0.34, 0.35], [0, 1]);
-  const fillOpacity = useTransform(scrollYProgress, [0.46, 0.56], [0, 0.22]);
+  const lineLength = useTransform(scrollYProgress, [0.3, 0.5], [0, 1]);
+  const lineOpacity = useTransform(scrollYProgress, [0.3, 0.31], [0, 1]);
+  const fillOpacity = useTransform(scrollYProgress, [0.44, 0.54], [0, 0.22]);
 
   useMotionValueEvent(scrollYProgress, "change", (p) => {
-    setStep(p < 0.34 ? 0 : p < 0.6 ? 1 : 2);
-    setRival(p < 0.73 ? 0 : p < 0.86 ? 1 : 2);
+    setStep(p < 0.3 ? 0 : p < 0.55 ? 1 : 2);
+    setRival(p < 0.78 ? 0 : 1);
   });
 
   const comparing = step === 2;
@@ -103,7 +102,7 @@ export function ScoringExplainerSection() {
 
   return (
     <section id="cara-hitung" className="bg-light-background">
-      <div ref={trackRef} className="relative h-[320vh]">
+      <div ref={trackRef} className="relative h-[210vh]">
         <div className="sticky top-0 flex h-svh flex-col justify-center overflow-hidden px-4 pb-6 pt-20 sm:px-6 short:pb-3 short:pt-[72px]">
           <div className="mx-auto grid w-full max-w-6xl items-center gap-4 lg:grid-cols-2 lg:gap-16 short:gap-2">
             <div className="flex flex-col gap-4 lg:gap-8">
@@ -151,8 +150,8 @@ export function ScoringExplainerSection() {
                 role="img"
                 aria-label={
                   isId
-                    ? `Pola 12 dimensi dari contoh jawaban, dibandingkan dengan ${TREE_MAP[RIVALS[2].treeId].profession.id}`
-                    : `The 12-dimension pattern of a sample answer set, compared with ${TREE_MAP[RIVALS[2].treeId].profession.en}`
+                    ? `Pola 12 dimensi dari contoh jawaban, dibandingkan dengan ${TREE_MAP[RIVALS[1].treeId].profession.id}`
+                    : `The 12-dimension pattern of a sample answer set, compared with ${TREE_MAP[RIVALS[1].treeId].profession.en}`
                 }
                 className="h-auto max-h-[46svh] w-full max-w-[540px] lg:max-h-[64svh]"
               >
@@ -222,13 +221,9 @@ export function ScoringExplainerSection() {
                       ? isId
                         ? "Bentuknya jauh berbeda"
                         : "A very different shape"
-                      : rival === 1
-                        ? isId
-                          ? "Sudah mirip"
-                          : "Getting similar"
-                        : isId
-                          ? "Paling mirip dari 16 profesi"
-                          : "The most similar of all 16"}
+                      : isId
+                        ? "Paling mirip dari 16 profesi"
+                        : "The most similar of all 16"}
                   </span>
                 </p>
                 <span className="font-mono text-title-lg text-light-primary tabular-nums">

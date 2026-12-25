@@ -117,7 +117,7 @@ export function HeroSection() {
   return (
     <section
       ref={heroRef}
-      className="relative overflow-hidden border-b border-light-outline-variant bg-gradient-to-b from-light-surface-variant via-light-surface-container-low to-light-background text-light-on-surface"
+      className="relative overflow-hidden bg-gradient-to-b from-light-surface-variant via-light-surface-container-low to-light-background text-light-on-surface"
     >
       <h1 className="sr-only">
         {isId ? "Temukan Pohon Hukummu" : "Find Your Legal Career Tree"}
@@ -156,14 +156,14 @@ export function HeroSection() {
             )}
 
             <div className="mx-auto flex max-w-[300px] flex-col gap-0.5 pt-1 font-jakarta">
+              <p className="text-[17px] leading-snug font-semibold text-light-on-surface text-balance">
+                {isId ? "Tes karier gratis untuk mahasiswa hukum" : "A free career test for law students"}
+              </p>
               <p className="text-[13.5px] leading-relaxed text-light-on-surface-variant text-pretty">
                 {isId
-                  ? "Bukan hafalan pasal—uji instingmu di 45 skenario nyata, lalu temukan pohon profesimu."
-                  : "No memorising articles—test your instincts in 45 real scenarios, then find your career tree."}
+                  ? "Sekitar 12 menit untuk melihat profesi hukum yang paling dekat denganmu."
+                  : "About 12 minutes to see which legal profession is closest to you."}
               </p>
-              <span className="text-right text-[12px] font-medium text-light-primary/80">
-                {isId ? "— 16 Profesi Hukum" : "— 16 Legal Professions"}
-              </span>
             </div>
           </div>
 
@@ -183,7 +183,7 @@ export function HeroSection() {
               <Icon name="arrow_forward" size={16} />
             </a>
             <span className="text-label-sm text-light-on-surface-variant tabular-nums">
-              {isId ? "45 Skenario · Gratis" : "45 Scenarios · Free"}
+              {isId ? "45 Skenario · 16 Profesi · Gratis" : "45 Scenarios · 16 Professions · Free"}
             </span>
           </div>
         </div>
@@ -267,10 +267,13 @@ export function HeroSection() {
                   {isId ? "Tunas · Mentor Karier" : "Tunas · Career Mentor"}
                 </span>
               </div>
+              <p className="max-w-xs text-title-lg font-semibold text-light-on-surface text-balance">
+                {isId ? "Tes karier gratis untuk mahasiswa hukum" : "A free career test for law students"}
+              </p>
               <p className="max-w-xs text-body-sm text-light-on-surface text-pretty">
                 {isId
-                  ? "Belajar hukum bukan soal menghafal pasal. Uji instingmu lewat 45 skenario kampus bersama Tunas, lalu temukan 16 pohon profesi hukum yang paling cocok."
-                  : "Studying law isn't about memorising articles. Test your instincts in 45 campus scenarios with Tunas, then see which of 16 legal career trees fits you best."}
+                  ? "Jawab 45 skenario kampus, sekitar 12 menit, lalu lihat mana dari 16 profesi hukum yang paling dekat denganmu."
+                  : "Answer 45 campus scenarios in about 12 minutes, then see which of 16 legal professions is closest to you."}
               </p>
             </div>
 

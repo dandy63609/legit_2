@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { useApp } from "@/context/AppContext";
 import { PRO_OPEN } from "@/lib/pro";
 import { Reveal } from "@/components/motion/Reveal";
+import { StartTestLink } from "@/components/landing/StartTestLink";
 import { Icon } from "@/components/ui/Icon";
 
 const FAQ_ITEMS = [
@@ -82,7 +83,7 @@ export function FaqSection() {
   return (
     <section
       id="faq"
-      className="w-full scroll-mt-16 border-t border-light-outline-variant/60 bg-light-background py-16"
+      className="w-full scroll-mt-16 bg-light-background py-16"
     >
       <div className="mx-auto grid max-w-6xl grid-cols-1 items-start gap-10 px-6 lg:grid-cols-12 lg:gap-12">
         <Reveal className="flex flex-col gap-8 lg:col-span-5">
@@ -110,19 +111,13 @@ export function FaqSection() {
               </h3>
               <p className="text-body-sm text-light-on-surface-variant text-pretty">
                 {isId
-                  ? "Butuh kejelasan sebelum mulai? Coba langsung 45 skenario bersama Tunas atau buka panduan lengkap kami."
-                  : "Need clarity before you start? Try the 45 scenarios with Tunas or open our full guide."}
+                  ? "Cara paling cepat untuk tahu adalah mencobanya. Sekitar 12 menit, dan progresmu tersimpan."
+                  : "The quickest way to find out is to try it. About 12 minutes, and your progress is saved."}
               </p>
             </div>
-            <a
-              href="#pratinjau"
-              className="inline-flex items-center gap-3 rounded-lg bg-light-primary py-2 pl-2 pr-5 text-label-lg text-light-on-primary shadow-sm transition-colors duration-120 hover:bg-light-primary-container"
-            >
-              <span className="flex h-8 w-8 items-center justify-center rounded-md bg-light-surface text-light-primary">
-                <Icon name="arrow_forward" size={16} />
-              </span>
-              {isId ? "Mulai Refleksi Gratis" : "Start Free Reflection"}
-            </a>
+            <StartTestLink>
+              {isId ? "Mulai 45 skenario, gratis" : "Start the 45 scenarios, free"}
+            </StartTestLink>
           </div>
         </Reveal>
 

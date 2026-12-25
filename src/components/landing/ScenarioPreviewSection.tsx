@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useApp } from "@/context/AppContext";
 import { LANDING_PREVIEW_EVENTS, LANDING_TREES } from "@/data/landing";
 import { CAREER_TREES, DIMENSION_ORDER } from "@/data/trees";
 import { EASE_TREE, EASE_UI } from "@/lib/motion";
 import { Reveal } from "@/components/motion/Reveal";
+import { StartTestLink } from "@/components/landing/StartTestLink";
 import { Icon } from "@/components/ui/Icon";
 import type { ChoiceLetter, DimensionCode } from "@/types/legit";
 
@@ -41,7 +42,6 @@ function computePreviewTree(picks: Picks) {
 
   return {
     tree: bestTree,
-    matchPct: Math.min(94, Math.max(66, Math.round(bestScore * 100))),
   };
 }
 
@@ -205,6 +205,18 @@ export function ScenarioPreviewSection() {
   const handleSelect = (letter: ChoiceLetter) =>
     setPicks((prev) => prev.map((p, i) => (i === step ? letter : p)));
 
+  // On phones the next card can start above the screen: bring its top back into view
+  const cardRef = useRef<HTMLDivElement>(null);
+  const shownStep = useRef(step);
+  useEffect(() => {
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    const card = cardRef.current;
+    if (!card || card.getBoundingClientRect().top >= 72) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    card.scrollIntoView({ behavior: reduced ? "instant" : "smooth", block: "start" });
+  }, [step]);
+
   const handleReset = () => {
     setStep(0);
     setPicks(EMPTY_PICKS);
@@ -216,23 +228,23 @@ export function ScenarioPreviewSection() {
   return (
     <section
       id="pratinjau"
-      className="scroll-mt-16 border-b border-light-outline-variant bg-light-background py-16 lg:py-20"
+      className="scroll-mt-16 bg-light-background py-16 lg:py-20"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <Reveal className="mx-auto mb-12 flex max-w-2xl flex-col gap-3 text-center">
           <h2 className="font-display text-display-md-mobile text-light-on-surface text-balance lg:text-display-md">
-            {isId ? "Coba 3 skenario di bawah. Sekarang." : "Try 3 scenarios below. Right now."}
+            {isId ? "Cicipi dulu tiga skenarionya" : "Get a taste with three scenarios"}
           </h2>
           <p className="text-body-md text-light-on-surface-variant text-pretty">
             {isId
-              ? "Rekomendasi ini hanya preview, untuk melihat hasil rekomendasi yang lebih akurat ayo masuk bersama Tunas!"
-              : "This recommendation is just a preview—to get a more accurate result, join in with Tunas!"}
+              ? "Pilih yang paling mirip denganmu, tidak ada jawaban salah. Arah awalmu langsung terlihat di akhir."
+              : "Pick what feels most like you; there are no wrong answers. You'll see your early direction right after."}
           </p>
         </Reveal>
 
         <Reveal from="scale" className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
           {/* Left: scenario card */}
-          <div className={`${cardClass} gap-6`}>
+          <div ref={cardRef} className={`${cardClass} scroll-mt-20 gap-6`}>
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-2" aria-hidden="true">
                 {LANDING_PREVIEW_EVENTS.map((_, i) => (
@@ -327,14 +339,19 @@ export function ScenarioPreviewSection() {
                 ) : (
                   <>
                     <div className="flex flex-col gap-3">
-                      <span className="w-fit rounded-full bg-light-tertiary-container px-3 py-1 font-mono text-mono-md text-light-on-tertiary-container tabular-nums">
-                        {result.matchPct}% {isId ? "Kecocokan Awal" : "Early Match"}
+                      <span className="w-fit rounded-full bg-light-tertiary-container px-3 py-1 text-label-lg text-light-on-tertiary-container">
+                        {isId ? "Arah awal dari 3 jawaban" : "Early direction from 3 answers"}
                       </span>
                       <h3 className="font-headline text-headline-lg-mobile text-light-on-surface md:text-headline-lg">
                         {result.tree.treeName[locale]} — {resultRole}
                       </h3>
                       <p className="text-body-md text-light-on-surface-variant">
                         {result.tree.meaning[locale]}
+                      </p>
+                      <p className="text-body-sm text-light-on-surface-variant">
+                        {isId
+                          ? "Tes lengkap membandingkan 45 jawabanmu dengan 16 profesi dan menunjukkan seberapa dekat masing-masing."
+                          : "The full test compares all 45 answers with 16 professions and shows how close each one is."}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-light-outline-variant pt-4">
@@ -346,13 +363,9 @@ export function ScenarioPreviewSection() {
                         <Icon name="refresh" size={14} />
                         {isId ? "Ulangi" : "Start Over"}
                       </button>
-                      <a
-                        href="#peluang"
-                        className="inline-flex items-center gap-1.5 rounded-full bg-light-primary px-5 py-2.5 text-label-lg text-light-on-primary shadow-sm transition-colors duration-120 hover:bg-light-primary-container"
-                      >
-                        {isId ? "Lihat Peluang" : "See Opportunities"}
-                        <Icon name="arrow_forward" size={14} />
-                      </a>
+                      <StartTestLink className="max-sm:order-first max-sm:w-full">
+                        {isId ? "Lanjut 45 skenario, gratis" : "Continue to all 45, free"}
+                      </StartTestLink>
                     </div>
                   </>
                 )}

@@ -6,6 +6,7 @@ import { SAMPLE_RESULT } from "@/data/sampleResult";
 import { TREE_MAP } from "@/data/trees";
 import { MatchCard, REPORT_CARD, StrengthsCard } from "@/components/report/ReportCards";
 import { Reveal } from "@/components/motion/Reveal";
+import { StartTestLink } from "@/components/landing/StartTestLink";
 import { Icon } from "@/components/ui/Icon";
 
 export function SampleReportSection() {
@@ -16,7 +17,7 @@ export function SampleReportSection() {
   return (
     <section
       id="contoh-hasil"
-      className="scroll-mt-16 border-b border-light-outline-variant bg-light-surface-container-low py-16 lg:py-24"
+      className="scroll-mt-16 bg-light-surface-container-low py-16 lg:py-24"
     >
       <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 sm:px-6">
         <Reveal className="flex max-w-2xl flex-col gap-3">
@@ -73,6 +74,17 @@ export function SampleReportSection() {
             </Reveal>
           </div>
         </div>
+
+        <Reveal className="flex flex-col items-center gap-3 text-center">
+          <StartTestLink className="px-8 py-3.5">
+            {isId ? "Mulai 45 skenario, gratis" : "Start the 45 scenarios, free"}
+          </StartTestLink>
+          <p className="text-body-sm text-light-on-surface-variant">
+            {isId
+              ? "Sekitar 12 menit, dan bisa dilanjutkan kapan saja."
+              : "About 12 minutes, and you can continue anytime."}
+          </p>
+        </Reveal>
       </div>
     </section>
   );

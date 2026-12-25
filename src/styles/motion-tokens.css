@@ -211,3 +211,119 @@
     animation: none;
   }
 }
+
+/*
+ * The vine that ties the landing sections together (PageVine).
+ * Drawn in full by default; where the browser can tie an animation to scrolling, it grows
+ * with the page, without any JavaScript running while the reader scrolls.
+ */
+.legit-vine:not([data-near]) > div {
+  display: none;
+}
+
+.legit-vine-leaf {
+  transform: rotate(var(--turn));
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .legit-vine {
+      view-timeline-name: --vine;
+      view-timeline-axis: block;
+    }
+
+    .legit-vine-leaf,
+    .legit-vine-hangs,
+    .legit-vine-sits,
+    .legit-vine-roots,
+    .legit-vine-stem path,
+    .legit-vine-tip {
+      animation-duration: auto;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: --vine;
+      animation-range-start: cover var(--from, 10%);
+      animation-range-end: cover var(--to, 46%);
+    }
+
+    .legit-vine-leaf {
+      animation-name: legit-vine-leaf;
+      animation-timing-function: cubic-bezier(0.22, 1.2, 0.36, 1);
+    }
+    .legit-vine-hangs {
+      animation-name: legit-vine-hang;
+    }
+    .legit-vine-sits {
+      animation-name: legit-vine-sit;
+    }
+    .legit-vine-roots {
+      animation-name: legit-vine-roots;
+    }
+    .legit-vine-stem path {
+      stroke-dasharray: 1 1.1;
+      animation-name: legit-vine-stem;
+    }
+    /* A bud that leads the growing end */
+    .legit-vine-tip {
+      display: block;
+      overflow: visible;
+      offset-rotate: auto;
+      animation-name: legit-vine-tip;
+    }
+  }
+}
+
+@keyframes legit-vine-leaf {
+  from {
+    transform: rotate(calc(var(--turn) - 40deg)) scale(0);
+  }
+}
+@keyframes legit-vine-hang {
+  from {
+    opacity: 0;
+    transform: rotate(-16deg) scale(0.7);
+  }
+  35% {
+    opacity: 1;
+    transform: rotate(10deg);
+  }
+  70% {
+    transform: rotate(-5deg);
+  }
+}
+@keyframes legit-vine-sit {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-12deg);
+  }
+  40% {
+    opacity: 1;
+  }
+}
+@keyframes legit-vine-roots {
+  from {
+    transform: translateY(-100%);
+  }
+}
+@keyframes legit-vine-stem {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes legit-vine-tip {
+  from {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  4%,
+  94% {
+    opacity: 1;
+  }
+  to {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}

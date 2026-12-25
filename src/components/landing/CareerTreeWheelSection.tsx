@@ -15,6 +15,9 @@ const ARC_RADIUS_PX = 590;
 
 const treeImage = (id: string) => `/images/tree_${id}-wheel.webp`;
 
+/** "Mangrove Tree (Bakau)" is too long for the wheel; the heading above shows it in full. */
+const shortName = (name: string) => name.replace(/\s*\(.*\)$/, "");
+
 /** Design copy joined with the canonical tree profile (names, English labels). */
 const WHEEL_TREES = LANDING_TREES.map((copy) => ({
   copy,
@@ -99,7 +102,7 @@ export function CareerTreeWheelSection() {
     <section
       ref={sectionRef}
       id="profesi"
-      className="scroll-mt-16 overflow-hidden border-b border-light-outline-variant bg-light-background pt-16 lg:pt-20"
+      className="scroll-mt-16 overflow-hidden bg-light-background pt-16 lg:pt-20"
     >
       <Reveal className="mx-auto flex max-w-5xl flex-col items-center gap-2 px-6 pb-4 text-center">
         <span className="font-mono text-label-lg tracking-wider text-light-primary uppercase">
@@ -262,7 +265,8 @@ export function CareerTreeWheelSection() {
               const clampedOffset = Math.max(-3.6, Math.min(3.6, offset));
               const angleDeg = clampedOffset * ARC_STEP_DEG;
               const rad = (angleDeg * Math.PI) / 180;
-              const arcX = Math.sin(rad) * ARC_RADIUS_PX;
+              // Neighbours keep a little distance from the wider active label
+              const arcX = Math.sin(rad) * ARC_RADIUS_PX + Math.sign(offset) * 10;
               const arcY = (1 - Math.cos(rad)) * ARC_RADIUS_PX * 0.45;
               const targetOpacity = !isVisible
                 ? 0
@@ -287,12 +291,10 @@ export function CareerTreeWheelSection() {
                     stepWheel(offset);
                   }}
                   style={{
-                    transform: `translate(${arcX.toFixed(2)}px, ${arcY.toFixed(2)}px) rotate(${(angleDeg * 0.4).toFixed(2)}deg) scale(${isCenter ? 1.02 : absOffset === 1 ? 0.92 : 0.82})`,
+                    transform: `translate(-50%, 0) translate(${arcX.toFixed(2)}px, ${arcY.toFixed(2)}px) rotate(${(angleDeg * 0.4).toFixed(2)}deg) scale(${isCenter ? 1.02 : absOffset === 1 ? 0.92 : 0.82})`,
                     opacity: targetOpacity,
                     left: "50%",
                     top: "8px",
-                    marginLeft: "-90px",
-                    width: "180px",
                     pointerEvents: absOffset <= 2 ? "auto" : "none",
                     zIndex: isCenter ? 20 : 10 - absOffset,
                   }}
@@ -303,7 +305,7 @@ export function CareerTreeWheelSection() {
                   }`}
                 >
                   {isCenter ? <Icon name="park" size={15} /> : null}
-                  <span>{item.treeName[locale]}</span>
+                  <span>{shortName(item.treeName[locale])}</span>
                 </button>
               );
             })}
