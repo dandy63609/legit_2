@@ -118,7 +118,6 @@ export interface NarrativeEvent {
 
 export interface SeasonBreakScript {
   nextSeason: 2 | 3;
-  completedLabel: BilingualText;
   title: BilingualText;
   body: BilingualText;
   cta: BilingualText;

@@ -80,7 +80,7 @@ export function Modal({
                 type="button"
                 onClick={onClose}
                 aria-label="Close modal"
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface-variant transition-[transform,background-color] duration-120 hover:bg-light-surface-container active:scale-[0.95]"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface-variant transition-[scale,background-color] duration-120 hover:bg-light-surface-container active:scale-[0.95]"
               >
                 <Icon name="close" size={18} />
               </button>

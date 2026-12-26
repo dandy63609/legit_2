@@ -31,19 +31,6 @@
   }
 }
 
-/* Form validation Shake / Wiggle — composite transform only */
-.legit-shake {
-  animation: legit-shake 280ms ease-out;
-}
-
-@keyframes legit-shake {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  20% { transform: translate3d(-6px, 0, 0); }
-  45% { transform: translate3d(6px, 0, 0); }
-  70% { transform: translate3d(-4px, 0, 0); }
-  88% { transform: translate3d(4px, 0, 0); }
-}
-
 /* CSS Grid Accordion / Collapse (Section 3 detail panel & Report 13-tree list) */
 .legit-accordion {
   display: grid;
@@ -154,8 +141,7 @@
     --motion-quiz-step: 1ms;
   }
 
-  .legit-route-enter,
-  .legit-shake {
+  .legit-route-enter {
     animation: none;
   }
 
@@ -325,5 +311,126 @@
   to {
     offset-distance: 100%;
     opacity: 0;
+  }
+}
+
+/* Odometer digits (RollingNumber): each digit is a reel of 0-9 behind a one-line window */
+.legit-digit {
+  position: relative;
+  display: inline-block;
+  clip-path: inset(0);
+}
+.legit-digit-reel {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  transition: transform var(--roll, var(--motion-tree-grow)) var(--ease-out-ui);
+}
+
+/* Streak of light around a button (EdgeLight): one lap, then gone */
+.legit-edge-light {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  opacity: 0;
+  animation: legit-edge-light-show 1400ms linear var(--delay, 0ms);
+}
+.legit-edge-light rect {
+  stroke-linecap: round;
+  stroke-dasharray: var(--length) calc(100 - var(--length));
+  animation: legit-edge-light-lap 1400ms var(--ease-ambient) var(--delay, 0ms) both;
+}
+.legit-edge-light [data-layer="halo"] {
+  --length: 22;
+  stroke: #eba62f;
+  stroke-width: 10;
+  filter: url(#edge-light-soft);
+}
+.legit-edge-light [data-layer="glow"] {
+  --length: 16;
+  stroke: #f7c65c;
+  stroke-width: 4;
+  filter: url(#edge-light-near);
+}
+.legit-edge-light [data-layer="core"] {
+  --length: 8;
+  stroke: #fffaf0;
+  stroke-width: 2;
+  filter: url(#edge-light-core);
+}
+/* While loading: fades in, then keeps a steady pace */
+.legit-edge-light[data-loop] {
+  opacity: 1;
+  animation: legit-label-in 200ms ease-out;
+}
+.legit-edge-light[data-loop] rect {
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes legit-edge-light-show {
+  12%, 82% { opacity: 1; }
+}
+/* Each layer's middle stays on the same spot, so the streak tapers at both ends */
+@keyframes legit-edge-light-lap {
+  from { stroke-dashoffset: calc(var(--length) * 0.5px - 18px); }
+  to { stroke-dashoffset: calc(var(--length) * 0.5px - 118px); }
+}
+
+/* A label that replaces another in the same button */
+.legit-label-in {
+  animation: legit-label-in 160ms var(--ease-out-ui);
+}
+@keyframes legit-label-in {
+  from { opacity: 0; }
+}
+
+/* Season tree in the quiz (SeasonTree): one line, drawn by a glowing dot */
+.legit-sketch-line {
+  stroke-dasharray: 1 1.1;
+  animation: legit-sketch-line var(--for, 1100ms) var(--ease-ambient) var(--delay, 0ms) backwards;
+}
+@keyframes legit-sketch-line {
+  from { stroke-dashoffset: 1; }
+}
+.legit-sketch-dot {
+  offset-distance: 100%;
+  opacity: 0;
+  animation: legit-sketch-dot 1100ms var(--ease-ambient) var(--delay, 0ms) backwards;
+}
+@keyframes legit-sketch-dot {
+  from { offset-distance: 0%; opacity: 1; }
+  90% { opacity: 1; }
+}
+.legit-sketch-fill {
+  animation: legit-label-in 420ms ease-out var(--delay, 0ms) backwards;
+}
+.legit-sketch-pop {
+  transform-box: fill-box;
+  transform-origin: var(--origin, 50% 100%);
+  animation: legit-sketch-pop 420ms var(--ease-tree-grow) var(--delay, 0ms) backwards;
+}
+@keyframes legit-sketch-pop {
+  from { opacity: 0; transform: scale(0.8); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .legit-digit-reel {
+    transition: none;
+  }
+  .legit-edge-light:not([data-loop]) {
+    display: none;
+  }
+  .legit-edge-light[data-loop] rect,
+  .legit-sketch-line,
+  .legit-sketch-dot,
+  .legit-sketch-fill,
+  .legit-sketch-pop {
+    animation: none;
   }
 }

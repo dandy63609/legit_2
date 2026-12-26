@@ -88,7 +88,7 @@ export function PlanPicker({ initialPlan }: { initialPlan: ProPlanId }) {
           type="button"
           onClick={pay}
           disabled={busy}
-          className="inline-flex w-full items-center justify-center rounded-full bg-light-primary px-6 py-3 text-label-lg text-light-on-primary shadow-sm transition-[transform,background-color] duration-120 hover:bg-light-primary-container active:scale-[0.98] disabled:cursor-wait disabled:opacity-60"
+          className="inline-flex w-full items-center justify-center rounded-full bg-light-primary px-6 py-3 text-label-lg text-light-on-primary shadow-sm transition-[scale,background-color] duration-120 hover:bg-light-primary-container active:scale-[0.98] disabled:cursor-wait disabled:opacity-60"
         >
           {busy
             ? isId

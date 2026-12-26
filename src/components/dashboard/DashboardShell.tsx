@@ -6,9 +6,12 @@ import type { Locale } from "@/types/legit";
 export type DashboardTab = "summary" | "opportunities";
 
 const ITEM =
-  "flex cursor-pointer flex-col items-center justify-center gap-1 rounded-md px-1 py-2 text-center text-label-sm transition-colors duration-120";
+  "flex cursor-pointer flex-col items-center justify-center gap-1 rounded-md px-1 py-2 text-center text-label-sm transition-[scale,color,background-color] duration-120 active:scale-[0.97]";
 const IDLE = "text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface";
-const ACTIVE = "bg-light-surface-variant font-semibold text-light-primary";
+const ACTIVE = "font-semibold text-light-primary";
+/** The nth place in the menu: a column on phones, a row on wide screens */
+const CELL = "relative row-start-1 col-start-(--i) md:col-start-1 md:row-start-(--i)";
+const cellAt = (index: number) => ({ "--i": index + 1 }) as React.CSSProperties;
 
 /** Slim sidebar on wide screens, bottom bar on phones. */
 export function DashboardShell({
@@ -51,8 +54,14 @@ export function DashboardShell({
 
         <nav aria-label={isId ? "Navigasi dashboard" : "Dashboard navigation"}>
           <ul className="grid grid-cols-4 gap-1 p-2 md:grid-cols-1 md:p-0">
-            {tabs.map((tab) => (
-              <li key={tab.id}>
+            {/* Slides behind the open tab. Items are the same size, 4px apart */}
+            <li
+              role="presentation"
+              style={{ "--at": tabs.findIndex((t) => t.id === activeTab) } as React.CSSProperties}
+              className="col-start-1 row-start-1 translate-x-[calc(var(--at)*(100%+4px))] rounded-md bg-light-surface-variant transition-transform duration-200 ease-[var(--ease-out-ui)] motion-reduce:transition-none md:translate-x-0 md:translate-y-[calc(var(--at)*(100%+4px))]"
+            />
+            {tabs.map((tab, i) => (
+              <li key={tab.id} style={cellAt(i)} className={CELL}>
                 <button
                   type="button"
                   aria-current={activeTab === tab.id ? "page" : undefined}
@@ -64,8 +73,8 @@ export function DashboardShell({
                 </button>
               </li>
             ))}
-            {links.map((link) => (
-              <li key={link.href}>
+            {links.map((link, i) => (
+              <li key={link.href} style={cellAt(tabs.length + i)} className={CELL}>
                 <Link href={link.href} className={`${ITEM} ${IDLE}`}>
                   <Icon name={link.icon} size={20} />
                   {link.label}

@@ -7,6 +7,7 @@ import { DashboardShell, type DashboardTab } from "@/components/dashboard/Dashbo
 import { GoalsCard } from "@/components/dashboard/GoalsCard";
 import { ProgressCard } from "@/components/dashboard/ProgressCard";
 import { TunasDrawer } from "@/components/dashboard/TunasDrawer";
+import { gridCell, SlidingThumb } from "@/components/motion/SlidingThumb";
 import { MatchCard, REPORT_CARD, StrengthsCard } from "@/components/report/ReportCards";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
@@ -51,6 +52,11 @@ function DashboardPageInner() {
   const [filter, setFilter] = useState<OpportunityCategory | "all">("all");
   const [selectedOpp, setSelectedOpp] = useState<OpportunityListing | null>(null);
   const [savedNoticeId, setSavedNoticeId] = useState<string | null>(null);
+
+  const openTab = (tab: DashboardTab) => {
+    setActiveTab(tab);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  };
 
   const tree = savedResult ? TREE_MAP[savedResult.primaryTreeId] : null;
 
@@ -138,7 +144,7 @@ function DashboardPageInner() {
         locale={locale}
         onToggleLocale={() => setLocale(isId ? "en" : "id")}
         activeTab={activeTab}
-        onTabChange={setActiveTab}
+        onTabChange={openTab}
         hasResult={Boolean(savedResult)}
       >
         {activeTab === "summary" ? (
@@ -166,7 +172,7 @@ function DashboardPageInner() {
                   action={
                     <Link
                       href="/result"
-                      className="mt-3 inline-flex items-center gap-2 rounded-full bg-tunas-cream px-5 py-2.5 text-label-lg text-light-primary transition-colors duration-120 hover:bg-white"
+                      className="mt-3 inline-flex items-center gap-2 rounded-full bg-tunas-cream px-5 py-2.5 text-label-lg text-light-primary transition-[scale,background-color] duration-120 hover:bg-white active:scale-[0.97]"
                     >
                       {isId ? "Laporan lengkap" : "Full report"}
                       <Icon name="arrow_forward" size={16} />
@@ -199,7 +205,7 @@ function DashboardPageInner() {
                               type="button"
                               disabled={saved}
                               onClick={() => addTodo(tip, tree.profession[locale], "")}
-                              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-light-primary/40 bg-light-surface px-3 py-1.5 text-label-sm text-light-primary transition-colors duration-120 hover:border-light-primary disabled:cursor-default disabled:border-transparent disabled:bg-transparent"
+                              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-light-primary/40 bg-light-surface px-3 py-1.5 text-label-sm text-light-primary transition-[scale,border-color,background-color] duration-120 hover:border-light-primary enabled:active:scale-[0.97] disabled:cursor-default disabled:border-transparent disabled:bg-transparent"
                             >
                               <Icon name={saved ? "check" : "add"} size={14} />
                               {saved ? (isId ? "Tersimpan" : "Saved") : isId ? "Target" : "Goal"}
@@ -224,7 +230,7 @@ function DashboardPageInner() {
                   </h2>
                   <button
                     type="button"
-                    onClick={() => setActiveTab("opportunities")}
+                    onClick={() => openTab("opportunities")}
                     className="cursor-pointer text-label-lg text-light-primary underline-offset-4 hover:underline"
                   >
                     {isId ? "Lihat semua" : "See all"}
@@ -241,7 +247,7 @@ function DashboardPageInner() {
                         <button
                           type="button"
                           onClick={() => setSelectedOpp(op)}
-                          className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-md border border-light-outline-variant px-4 py-3 text-left transition-colors duration-120 hover:border-light-primary"
+                          className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-md border border-light-outline-variant px-4 py-3 text-left transition-[scale,border-color] duration-120 hover:border-light-primary active:scale-[0.99]"
                         >
                           <span className="flex min-w-0 flex-col items-start gap-1">
                             <span className="line-clamp-2 text-label-lg text-light-on-surface">
@@ -283,17 +289,25 @@ function DashboardPageInner() {
                       : "Finish the 45 scenarios to see the ones on your path first."}
                 </p>
               </div>
-              <div role="group" aria-label={isId ? "Filter kategori" : "Filter by category"} className="flex flex-wrap gap-2">
-                {FILTERS.map((f) => (
+              <div
+                role="group"
+                aria-label={isId ? "Filter kategori" : "Filter by category"}
+                className="grid w-fit grid-cols-[repeat(4,auto)] rounded-full border border-light-outline-variant bg-light-surface p-1"
+              >
+                <SlidingThumb
+                  at={FILTERS.findIndex((f) => f.id === filter)}
+                  radius={18}
+                  className="bg-light-primary"
+                />
+                {FILTERS.map((f, i) => (
                   <button
                     key={f.id}
                     type="button"
                     aria-pressed={filter === f.id}
                     onClick={() => setFilter(f.id)}
-                    className={`cursor-pointer rounded-full border px-4 py-2 text-label-lg transition-colors duration-120 ${
-                      filter === f.id
-                        ? "border-light-primary bg-light-primary text-light-on-primary"
-                        : "border-light-outline-variant bg-light-surface text-light-on-surface hover:border-light-primary"
+                    style={gridCell(i)}
+                    className={`relative cursor-pointer rounded-full px-2.5 py-2 text-label-sm transition-colors duration-200 sm:px-4 sm:text-label-lg ${
+                      filter === f.id ? "text-light-on-primary" : "text-light-on-surface hover:text-light-primary"
                     }`}
                   >
                     {f.label[locale]}
@@ -334,7 +348,7 @@ function DashboardPageInner() {
                         <button
                           type="button"
                           onClick={() => setSelectedOpp(op)}
-                          className="cursor-pointer rounded-full bg-light-primary px-5 py-2 text-label-lg text-light-on-primary transition-colors duration-120 hover:bg-light-primary-container"
+                          className="cursor-pointer rounded-full bg-light-primary px-5 py-2 text-label-lg text-light-on-primary transition-[scale,background-color] duration-120 hover:bg-light-primary-container active:scale-[0.97]"
                         >
                           {isId ? "Lihat" : "View"}
                         </button>
@@ -402,7 +416,7 @@ function DashboardPageInner() {
                   setSavedNoticeId(selectedOpp.id);
                   window.setTimeout(() => setSavedNoticeId(null), 1800);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-full border border-light-primary/40 bg-light-surface-variant/60 px-4 py-2 text-xs font-semibold text-light-primary hover:bg-light-surface-variant"
+                className="inline-flex items-center gap-1.5 rounded-full border border-light-primary/40 bg-light-surface-variant/60 px-4 py-2 text-xs font-semibold text-light-primary transition-[scale,background-color] duration-120 hover:bg-light-surface-variant active:scale-[0.97]"
               >
                 <Icon
                   name={savedNoticeId === selectedOpp.id ? "check" : "checklist"}
@@ -420,7 +434,7 @@ function DashboardPageInner() {
                 href={selectedOpp.registrationUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full bg-light-primary px-5 py-2 text-xs font-semibold text-white hover:bg-light-primary-container"
+                className="inline-flex items-center gap-1.5 rounded-full bg-light-primary px-5 py-2 text-xs font-semibold text-white transition-[scale,background-color] duration-120 hover:bg-light-primary-container active:scale-[0.97]"
               >
                 {isId ? "Pendaftaran Resmi" : "Official Registration"}
                 <Icon name="external" size={13} />

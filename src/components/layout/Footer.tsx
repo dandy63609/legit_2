@@ -82,7 +82,7 @@ export function Footer() {
             </p>
             <Link
               href={currentUser ? "/dashboard" : "/auth?mode=register"}
-              className="mt-6 inline-flex items-center gap-2 rounded-full bg-light-primary px-6 py-3 text-label-lg text-light-on-primary transition-[transform,background-color] duration-120 ease-out hover:bg-light-primary-container active:scale-95"
+              className="mt-6 inline-flex items-center gap-2 rounded-full bg-light-primary px-6 py-3 text-label-lg text-light-on-primary transition-[scale,background-color] duration-120 ease-out hover:bg-light-primary-container active:scale-95"
             >
               {currentUser
                 ? isId

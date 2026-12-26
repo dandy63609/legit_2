@@ -35,7 +35,7 @@ export function ProgressCard({ draft, locale }: { draft: QuizDraft | null; local
         </p>
         <Link
           href="/quiz?resume=1"
-          className="mt-2 inline-flex items-center gap-2 rounded-full bg-tunas-cream px-6 py-3 text-label-lg text-light-primary transition-colors duration-120 hover:bg-white"
+          className="mt-2 inline-flex items-center gap-2 rounded-full bg-tunas-cream px-6 py-3 text-label-lg text-light-primary transition-[scale,background-color] duration-120 hover:bg-white active:scale-[0.97]"
         >
           {answered.length > 0
             ? isId

@@ -663,7 +663,7 @@ export default function AdminPage() {
                     </span>
                     <div className="flex w-full max-w-[44px] flex-1 items-end justify-center">
                       <div
-                        className={`h-full w-full origin-bottom rounded-t-md transition-[transform,background-color] duration-120 ${
+                        className={`h-full w-full origin-bottom rounded-t-md transition-[scale,background-color] duration-120 ${
                           bar.active
                             ? "bg-light-primary"
                             : "bg-light-surface-variant"

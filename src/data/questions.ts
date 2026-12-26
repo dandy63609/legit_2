@@ -14,10 +14,6 @@ export const SEASON_LABELS: Record<SeasonNumber, BilingualText> = {
 export const SEASON_BREAKS: Record<2 | 3, SeasonBreakScript> = {
   2: {
     nextSeason: 2,
-    completedLabel: {
-      id: "15 dari 45 peristiwa selesai",
-      en: "15 of 45 events completed",
-    },
     title: {
       id: "Akarmu sudah tertanam kuat",
       en: "Your roots have taken hold",
@@ -31,10 +27,6 @@ export const SEASON_BREAKS: Record<2 | 3, SeasonBreakScript> = {
   },
   3: {
     nextSeason: 3,
-    completedLabel: {
-      id: "30 dari 45 peristiwa selesai",
-      en: "30 of 45 events completed",
-    },
     title: {
       id: "Batangmu berdiri tegak",
       en: "Your trunk stands upright",

@@ -3,7 +3,10 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useApp } from "@/context/AppContext";
+import { GlassThumb } from "@/components/motion/GlassThumb";
 import { Reveal } from "@/components/motion/Reveal";
+import { RollingNumber } from "@/components/motion/RollingNumber";
+import { gridCell } from "@/components/motion/SlidingThumb";
 import { Icon } from "@/components/ui/Icon";
 import { DAILY_QUESTION_LIMIT, formatRupiah, PRO_OPEN, PRO_PLANS, type ProPlanId } from "@/lib/pro";
 import type { BilingualText } from "@/types/legit";
@@ -37,6 +40,7 @@ export function PricingSection() {
   const isId = locale === "id";
   const [plan, setPlan] = useState<ProPlanId>("monthly");
   const { amount, months } = PRO_PLANS[plan];
+  const yearly = plan === "yearly";
   const checkout = `/pro?plan=${plan}`;
 
   return (
@@ -56,13 +60,20 @@ export function PricingSection() {
           </p>
         </Reveal>
 
-        <fieldset className="flex rounded-full border border-light-outline-variant bg-light-surface p-1">
+        <fieldset className="grid grid-cols-[auto_auto] rounded-full border border-light-outline-variant bg-light-surface">
           <legend className="sr-only">{isId ? "Pilih masa aktif" : "Choose a period"}</legend>
-          {PERIODS.map(({ id, label }) => (
+          {/* A glass thumb that glows leaf green for one month and sun gold for twelve */}
+          <GlassThumb at={yearly ? 1 : 0} warm={yearly} />
+          {PERIODS.map(({ id, label }, i) => (
             <label
               key={id}
-              className={`flex cursor-pointer items-center gap-2 rounded-full px-5 py-2 text-label-lg transition-colors duration-120 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-light-primary ${
-                plan === id ? "bg-light-primary text-light-on-primary" : "text-light-on-surface"
+              style={gridCell(i)}
+              className={`relative flex cursor-pointer items-center gap-2 rounded-full px-5 py-3 text-label-lg transition-colors duration-280 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-light-primary ${
+                plan !== id
+                  ? "text-light-on-surface"
+                  : yearly
+                    ? "text-light-on-tertiary-container"
+                    : "text-light-on-primary"
               }`}
             >
               <input
@@ -75,8 +86,8 @@ export function PricingSection() {
               {label[locale]}
               {id === "yearly" && (
                 <span
-                  className={`rounded-full px-2 py-0.5 text-label-sm ${
-                    plan === id ? "bg-white/20" : "bg-tunas-cream text-light-tertiary"
+                  className={`rounded-full px-2 py-0.5 text-label-sm text-light-tertiary transition-colors duration-280 ${
+                    yearly ? "bg-white/55" : "bg-tunas-cream"
                   }`}
                 >
                   {isId ? "Hemat" : "Save"} {yearlySaving}%
@@ -95,7 +106,7 @@ export function PricingSection() {
             <div aria-live="polite">
               <p className="flex flex-wrap items-baseline gap-x-2">
                 <span className="whitespace-nowrap font-mono text-display-lg-mobile text-light-on-surface tabular-nums lg:text-display-md">
-                  {formatRupiah(amount)}
+                  <RollingNumber text={formatRupiah(amount)} />
                 </span>
                 <span className="text-body-md text-light-on-surface-variant">
                   / {PERIODS.find((p) => p.id === plan)!.label[locale]}
@@ -114,7 +125,7 @@ export function PricingSection() {
             {PRO_OPEN ? (
               <Link
                 href={currentUser ? checkout : `/auth?mode=register&next=${encodeURIComponent(checkout)}`}
-                className="inline-flex items-center gap-2 rounded-full bg-light-primary px-7 py-3.5 text-label-lg text-light-on-primary shadow-sm transition-[transform,background-color] duration-120 ease-out hover:bg-light-primary-container active:scale-95"
+                className="inline-flex items-center gap-2 rounded-full bg-light-primary px-7 py-3.5 text-label-lg text-light-on-primary shadow-sm transition-[scale,background-color] duration-120 ease-out hover:bg-light-primary-container active:scale-95"
               >
                 {isId ? "Pilih Pohon Pro" : "Choose Pohon Pro"}
                 <Icon name="arrow_forward" size={16} />

@@ -246,7 +246,7 @@ export function OpportunitiesDirectory({
             return (
               <article
                 key={op.id}
-                className="group flex flex-col overflow-hidden rounded-[24px] border border-light-outline-variant bg-white transition-[transform,border-color] duration-160 hover:-translate-y-[2px] hover:border-light-primary/60"
+                className="group flex flex-col overflow-hidden rounded-[24px] border border-light-outline-variant bg-white transition-[translate,border-color] duration-160 hover:-translate-y-[2px] hover:border-light-primary/60"
               >
                 <div className="relative h-36 w-full overflow-hidden bg-light-surface-container">
                   <img

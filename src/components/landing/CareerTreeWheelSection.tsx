@@ -232,7 +232,7 @@ export function CareerTreeWheelSection() {
               type="button"
               onClick={() => stepWheel(-1)}
               aria-label="Previous career tree"
-              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-light-outline-variant bg-light-surface shadow-sm text-light-on-surface transition-[transform,background-color] duration-120 hover:bg-light-surface-container-low active:scale-[0.95]"
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-light-outline-variant bg-light-surface shadow-sm text-light-on-surface transition-[scale,background-color] duration-120 hover:bg-light-surface-container-low active:scale-[0.95]"
             >
               <Icon name="chevron_left" size={18} />
             </button>
@@ -243,7 +243,7 @@ export function CareerTreeWheelSection() {
               type="button"
               onClick={() => stepWheel(1)}
               aria-label="Next career tree"
-              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-light-outline-variant bg-light-surface shadow-sm text-light-on-surface transition-[transform,background-color] duration-120 hover:bg-light-surface-container-low active:scale-[0.95]"
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-light-outline-variant bg-light-surface shadow-sm text-light-on-surface transition-[scale,background-color] duration-120 hover:bg-light-surface-container-low active:scale-[0.95]"
             >
               <Icon name="chevron_right" size={18} />
             </button>

@@ -63,7 +63,7 @@ export function Navbar() {
 
           <Link
             href={currentUser ? "/dashboard" : "/auth?mode=register"}
-            className="inline-flex items-center justify-center gap-2 rounded-full bg-light-primary px-4 py-2 text-[13px] leading-[18px] font-semibold text-light-on-primary transition-[transform,background-color] duration-120 ease-out hover:bg-light-primary-container active:scale-95"
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-light-primary px-4 py-2 text-[13px] leading-[18px] font-semibold text-light-on-primary transition-[scale,background-color] duration-120 ease-out hover:bg-light-primary-container active:scale-95"
           >
             {currentUser ? (
               <>

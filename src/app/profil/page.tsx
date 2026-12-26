@@ -274,7 +274,7 @@ export default function ProfilPage() {
                     <button
                       type="button"
                       onClick={() => handleCardClick(profile)}
-                      className={`flex h-full w-full flex-col items-center justify-center gap-2.5 rounded-xl border bg-light-surface p-4 text-center shadow-xs transition-[transform,border-color] duration-120 hover:-translate-y-0.5 hover:border-light-primary active:scale-[0.985] sm:gap-3 sm:p-6 ${
+                      className={`flex h-full w-full flex-col items-center justify-center gap-2.5 rounded-xl border bg-light-surface p-4 text-center shadow-xs transition-[translate,border-color] duration-120 hover:-translate-y-0.5 hover:border-light-primary active:scale-[0.985] sm:gap-3 sm:p-6 ${
                         isActive
                           ? "border-light-primary ring-2 ring-light-primary/15"
                           : "border-light-outline-variant"

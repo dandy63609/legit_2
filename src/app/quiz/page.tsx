@@ -1,10 +1,13 @@
 "use client";
 
-import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Navbar } from "@/components/layout/Navbar";
+import { EdgeLight } from "@/components/motion/EdgeLight";
+import { RollingNumber } from "@/components/motion/RollingNumber";
+import { SeasonTree } from "@/components/quiz/SeasonTree";
 import { Icon } from "@/components/ui/Icon";
 import { useApp } from "@/context/AppContext";
 import {
@@ -12,7 +15,7 @@ import {
   SEASON_BREAKS,
   SEASON_LABELS,
 } from "@/data/questions";
-import { EASE_UI, SPRING_TUNAS_POP } from "@/lib/motion";
+import { EASE_UI } from "@/lib/motion";
 import type { ChoiceLetter } from "@/types/legit";
 
 type QuizPhase = "intro" | "question" | "season_break" | "submitting";
@@ -40,6 +43,34 @@ function getGrowthStage(answeredCount: number, locale: "id" | "en") {
     label: locale === "id" ? "Tahap Tajuk" : "Canopy Stage",
     icon: "forest" as const,
   };
+}
+
+// Braces matter: newer browsers return a promise from scrollTo, and effects may not
+const toTop = () => {
+  window.scrollTo({ top: 0, behavior: "instant" });
+};
+
+/** "15/45", rolling up from the season before. */
+function EventCount({ season, locale }: { season: 1 | 2; locale: "id" | "en" }) {
+  const [count, setCount] = useState((season - 1) * 15);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setCount(season * 15), 300);
+    return () => window.clearTimeout(timer);
+  }, [season]);
+  return (
+    <p className="mt-2 flex flex-col items-center">
+      <span
+        className="font-mono text-[40px] font-semibold leading-tight text-light-primary tabular-nums"
+        style={{ "--roll": "900ms" } as React.CSSProperties}
+      >
+        <RollingNumber text={String(count).padStart(2, "0")} />
+        <span className="text-light-outline">/45</span>
+      </span>
+      <span className="text-sm text-light-on-surface-variant">
+        {locale === "id" ? "peristiwa selesai" : "events completed"}
+      </span>
+    </p>
+  );
 }
 
 function QuizPageInner() {
@@ -115,6 +146,9 @@ function QuizPageInner() {
     () => (quizDraft ? Object.keys(quizDraft.answers).length : 0),
     [quizDraft]
   );
+
+  // Every phase opens at its top. (Between questions, the card switch below does this.)
+  useLayoutEffect(toTop, [phase]);
 
   const answeredCount = Object.keys(answers).length;
   const activeEvent = NARRATIVE_EVENTS[currentIndex];
@@ -214,7 +248,7 @@ function QuizPageInner() {
 
       setDirection(1);
       setCurrentIndex((idx) => Math.min(idx + 1, NARRATIVE_EVENTS.length - 1));
-    }, 160);
+    }, 140);
   };
 
   const handlePrev = () => {
@@ -274,7 +308,7 @@ function QuizPageInner() {
           <div className="mt-7 flex flex-wrap justify-center gap-3">
             <Link
               href="/auth?next=/quiz&mode=register"
-              className="inline-flex items-center gap-2 rounded-full bg-light-primary px-6 py-3 text-sm font-semibold text-white transition-[transform,background-color] duration-120 hover:bg-light-primary-container active:scale-[0.98]"
+              className="inline-flex items-center gap-2 rounded-full bg-light-primary px-6 py-3 text-sm font-semibold text-white transition-[scale,background-color] duration-120 hover:bg-light-primary-container active:scale-[0.98]"
             >
               {isId ? "Daftar Gratis (1 Menit)" : "Register Free (1 Min)"}
               <Icon name="arrow_forward" size={16} />
@@ -354,11 +388,24 @@ function QuizPageInner() {
                         {Math.round(fill * 100)}%
                       </span>
                     </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-light-surface-container-highest">
+                    <div className="relative">
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-light-surface-container-highest">
+                        <div
+                          className="h-full w-full origin-left rounded-full bg-light-primary transition-transform duration-200 ease-out"
+                          style={{ transform: `scaleX(${fill})` }}
+                        />
+                      </div>
+                      {/* A bead of light rides the end of the season being played */}
                       <div
-                        className="h-full w-full origin-left rounded-full bg-light-primary transition-[transform] duration-200 ease-out"
-                        style={{ transform: `scaleX(${fill})` }}
-                      />
+                        aria-hidden="true"
+                        className={`absolute inset-0 transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none ${
+                          isCurrentSeason ? "" : "opacity-0"
+                        }`}
+                        style={{ transform: `translateX(${fill * 100}%)` }}
+                      >
+                        <span className="absolute -left-3 -top-[9px] h-6 w-6 rounded-full bg-[radial-gradient(closest-side,rgba(242,184,75,0.6),transparent)]" />
+                        <span className="absolute -left-[5px] -top-0.5 h-2.5 w-2.5 rounded-full border border-[#E0A33A] bg-[#FFF6DD]" />
+                      </div>
                     </div>
                   </div>
                 );
@@ -451,7 +498,7 @@ function QuizPageInner() {
                     <button
                       type="button"
                       onClick={resumeDraft}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-light-primary px-5 py-2.5 text-sm font-semibold text-white transition-[transform,background-color] duration-120 hover:bg-light-primary-container active:scale-[0.98]"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-light-primary px-5 py-2.5 text-sm font-semibold text-white transition-[scale,background-color] duration-120 hover:bg-light-primary-container active:scale-[0.98]"
                     >
                       {isId ? "Lanjutkan" : "Resume"}
                       <Icon name="arrow_forward" size={16} />
@@ -470,7 +517,7 @@ function QuizPageInner() {
                   <button
                     type="button"
                     onClick={startFresh}
-                    className="inline-flex items-center gap-2 rounded-full bg-light-primary px-7 py-3.5 text-sm font-semibold text-white shadow-sm transition-[transform,background-color] duration-120 hover:bg-light-primary-container active:scale-[0.98]"
+                    className="inline-flex items-center gap-2 rounded-full bg-light-primary px-7 py-3.5 text-sm font-semibold text-white shadow-sm transition-[scale,background-color] duration-120 hover:bg-light-primary-container active:scale-[0.98]"
                   >
                     {isId ? "Mulai Peristiwa 1" : "Start Event 1"}
                     <Icon name="arrow_forward" size={17} />
@@ -513,13 +560,13 @@ function QuizPageInner() {
               </span>
             </div>
 
-            <AnimatePresence mode="popLayout" custom={direction}>
+            <AnimatePresence mode="wait" custom={direction} onExitComplete={toTop}>
               <motion.section
                 key={activeEvent.index}
                 custom={direction}
                 initial={{ opacity: 0, x: direction * 20 }}
                 animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: direction * -16 }}
+                exit={{ opacity: 0, x: direction * -16, transition: { duration: 0.08 } }}
                 transition={{ duration: 0.15, ease: EASE_UI }}
                 className="rounded-[28px] border border-light-outline-variant bg-white p-6 shadow-[0_14px_40px_-14px_rgba(30,27,22,0.1)] sm:p-8"
               >
@@ -554,7 +601,7 @@ function QuizPageInner() {
                         role="radio"
                         aria-checked={selected}
                         onClick={() => handleSelectOption(option.letter)}
-                        className={`group flex w-full items-start gap-3.5 rounded-[18px] border p-4 text-left transition-[transform,border-color,background-color] duration-120 active:scale-[0.985] ${
+                        className={`group flex w-full items-start gap-3.5 rounded-[18px] border p-4 text-left transition-[scale,border-color,background-color] duration-120 active:scale-[0.985] ${
                           selected
                             ? "border-light-primary bg-light-surface-variant/75 shadow-sm"
                             : "border-light-outline-variant bg-light-surface-container-low hover:border-light-primary/60 hover:bg-tunas-cream/35"
@@ -582,7 +629,7 @@ function QuizPageInner() {
                   <button
                     type="button"
                     onClick={handlePrev}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-light-outline-variant px-4 py-2 text-xs font-medium text-light-on-surface-variant transition-[background-color] duration-120 hover:bg-light-surface-container"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-light-outline-variant px-4 py-2 text-xs font-medium text-light-on-surface-variant transition-[scale,background-color] duration-120 hover:bg-light-surface-container active:scale-[0.97]"
                   >
                     <Icon name="arrow_back" size={14} />
                     {currentIndex === 0
@@ -602,7 +649,7 @@ function QuizPageInner() {
                     type="button"
                     disabled={!answers[currentIndex]}
                     onClick={handleNextManual}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-light-surface-container px-4 py-2 text-xs font-medium text-light-on-surface transition-[background-color] duration-120 hover:bg-light-surface-container-high disabled:opacity-40"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-light-surface-container px-4 py-2 text-xs font-medium text-light-on-surface transition-[scale,background-color] duration-120 hover:bg-light-surface-container-high active:scale-[0.97] disabled:scale-100 disabled:opacity-40"
                   >
                     {isId ? "Lanjut" : "Next"}
                     <Icon name="arrow_forward" size={14} />
@@ -622,18 +669,8 @@ function QuizPageInner() {
             transition={{ duration: 0.28, ease: EASE_UI }}
             className="rounded-[28px] border border-light-outline-variant bg-white p-7 text-center shadow-[0_18px_48px_-16px_rgba(30,27,22,0.12)] sm:p-10"
           >
-            <motion.div
-              initial={{ scale: 0.75, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={SPRING_TUNAS_POP}
-              className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-light-surface-variant text-light-primary"
-            >
-              <Icon name={breakSeason === 2 ? "eco" : "forest"} size={36} />
-            </motion.div>
-
-            <span className="mt-4 inline-block rounded-full bg-tunas-cream px-3.5 py-1 font-mono text-xs font-medium text-light-tertiary">
-              {SEASON_BREAKS[breakSeason].completedLabel[locale]}
-            </span>
+            <SeasonTree season={breakSeason === 2 ? 1 : 2} className={`mx-auto w-full ${breakSeason === 2 ? "h-40" : "h-52"}`} />
+            <EventCount season={breakSeason === 2 ? 1 : 2} locale={locale} />
 
             <h1 className="mt-3 font-display text-[32px] font-semibold leading-tight text-light-on-surface sm:text-[38px]">
               {SEASON_BREAKS[breakSeason].title[locale]}
@@ -651,7 +688,7 @@ function QuizPageInner() {
                   setCurrentIndex(breakSeason === 2 ? 15 : 30);
                   setPhase("question");
                 }}
-                className="inline-flex items-center gap-2 rounded-full bg-light-primary px-6 py-3 text-sm font-semibold text-white transition-[transform,background-color] duration-120 hover:bg-light-primary-container active:scale-[0.98]"
+                className="inline-flex items-center gap-2 rounded-full bg-light-primary px-6 py-3 text-sm font-semibold text-white transition-[scale,background-color] duration-120 hover:bg-light-primary-container active:scale-[0.98]"
               >
                 {SEASON_BREAKS[breakSeason].cta[locale]}
                 <Icon name="arrow_forward" size={16} />
@@ -675,10 +712,11 @@ function QuizPageInner() {
         {/* PHASE 4: SUBMITTING */}
         {phase === "submitting" ? (
           <div className="flex flex-col items-center rounded-[28px] border border-light-outline-variant bg-white px-6 py-16 text-center shadow-sm">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-light-surface-variant text-light-primary">
-              <Icon name="forest" size={32} />
+            <div className="relative h-44 w-44 rounded-full bg-light-surface-container-low p-6">
+              <EdgeLight height={176} loop />
+              <SeasonTree season={3} className="h-full w-full" />
             </div>
-            <h2 className="mt-4 font-display text-2xl font-semibold text-light-on-surface">
+            <h2 role="status" className="mt-7 font-display text-2xl font-semibold text-light-on-surface">
               {isId
                 ? "Menumbuhkan Pohon Kariermu..."
                 : "Growing your Career Tree..."}

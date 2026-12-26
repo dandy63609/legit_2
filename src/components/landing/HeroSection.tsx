@@ -177,7 +177,7 @@ export function HeroSection() {
           <div className="flex w-full flex-col items-center gap-1.5">
             <a
               href="#pratinjau"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-light-primary px-6 py-3.5 text-label-lg tracking-wide text-light-on-primary shadow-sm transition-[transform,background-color] duration-120 ease-out hover:bg-light-primary-container active:scale-95"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-light-primary px-6 py-3.5 text-label-lg tracking-wide text-light-on-primary shadow-sm transition-[scale,background-color] duration-120 ease-out hover:bg-light-primary-container active:scale-95"
             >
               {isId ? "Mulai Uji Insting" : "Test Your Instincts"}
               <Icon name="arrow_forward" size={16} />
@@ -280,7 +280,7 @@ export function HeroSection() {
             <div className="col-span-4 col-start-9 flex flex-col items-end gap-2">
               <a
                 href="#pratinjau"
-                className="inline-flex items-center justify-center rounded-full bg-light-primary px-8 py-3.5 text-label-lg tracking-wide text-light-on-primary shadow-sm transition-[transform,background-color] duration-120 ease-out hover:bg-light-primary-container active:scale-95"
+                className="inline-flex items-center justify-center rounded-full bg-light-primary px-8 py-3.5 text-label-lg tracking-wide text-light-on-primary shadow-sm transition-[scale,background-color] duration-120 ease-out hover:bg-light-primary-container active:scale-95"
               >
                 {isId ? "Coba Sekarang" : "Try It Now"}
               </a>

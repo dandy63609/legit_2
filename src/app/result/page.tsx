@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
+import { gridCell, SlidingThumb } from "@/components/motion/SlidingThumb";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { TreeVisual } from "@/components/ui/TreeVisual";
@@ -18,6 +19,21 @@ import { EASE_TREE, EASE_UI, SPRING_TUNAS_POP } from "@/lib/motion";
 import type { TreeId } from "@/types/legit";
 
 type ReportTab = "ringkasan" | "pohon" | "peluang";
+
+const TAB_ORDER: ReportTab[] = ["ringkasan", "pohon", "peluang"];
+
+/** Says whether an opportunity belongs to the student's own career path. There is no score behind it. */
+function PathTag({ onPath, isId }: { onPath: boolean; isId: boolean }) {
+  return (
+    <span
+      className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold shadow-xs ${
+        onPath ? "bg-light-primary text-white" : "bg-light-surface text-light-on-surface"
+      }`}
+    >
+      {onPath ? (isId ? "Sejalur denganmu" : "On your path") : isId ? "Jalur lain" : "Another path"}
+    </span>
+  );
+}
 
 export default function ResultPage() {
   const router = useRouter();
@@ -399,24 +415,26 @@ export default function ResultPage() {
             aria-label="Bagian laporan hasil mobile"
             className="grid grid-cols-3 gap-1 rounded-full border border-light-outline-variant bg-light-surface-container p-1"
           >
+            <SlidingThumb at={TAB_ORDER.indexOf(activeTab)} radius={16} className="bg-light-primary" />
             {(
               [
                 { id: "ringkasan", label: isId ? "Profil" : "Profile" },
                 { id: "pohon", label: isId ? "Pohon" : "Trees" },
                 { id: "peluang", label: isId ? "Aksi & Event" : "Actions" },
               ] as const
-            ).map((tab) => {
+            ).map((tab, i) => {
               const active = activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
                   type="button"
                   role="tab"
+                  style={gridCell(i)}
                   aria-selected={active}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`rounded-full px-2.5 py-2 text-center text-xs font-semibold transition-[background-color,color] duration-120 ${
+                  className={`relative rounded-full px-2.5 py-2 text-center text-xs font-semibold transition-colors duration-200 ${
                     active
-                      ? "bg-light-primary text-white"
+                      ? "text-white"
                       : "text-light-on-surface-variant"
                   }`}
                 >
@@ -734,10 +752,10 @@ export default function ResultPage() {
                               ? "Sertifikasi"
                               : "Event"}
                         </span>
-                        <span className="inline-flex items-center rounded-full bg-light-primary px-2.5 py-1 font-mono text-[11px] font-semibold text-white tabular-nums shadow-xs">
-                          {Math.min(96, primaryRank.percentage + 6)}%{" "}
-                          {isId ? "Cocok" : "Fit"}
-                        </span>
+                        <PathTag
+                          onPath={featuredOpp.tracks.includes(savedResult.parentClusterId)}
+                          isId={isId}
+                        />
                       </div>
                     </div>
 
@@ -947,7 +965,7 @@ export default function ResultPage() {
               <div className="pt-5">
                 <a
                   href="#laporan-ringkas"
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-light-primary px-7 py-3 text-sm font-semibold text-white shadow-xs transition-[transform,background-color] duration-120 hover:bg-light-primary-container active:scale-[0.98]"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-light-primary px-7 py-3 text-sm font-semibold text-white shadow-xs transition-[scale,background-color] duration-120 hover:bg-light-primary-container active:scale-[0.98]"
                 >
                   <span>
                     {isId
@@ -970,8 +988,9 @@ export default function ResultPage() {
             <div
               role="tablist"
               aria-label="Bagian laporan hasil"
-              className="inline-flex gap-1 rounded-full border border-light-outline-variant bg-light-surface-container p-1"
+              className="inline-grid grid-cols-[auto_auto_auto] gap-1 rounded-full border border-light-outline-variant bg-light-surface-container p-1"
             >
+              <SlidingThumb at={TAB_ORDER.indexOf(activeTab)} radius={16} className="bg-light-primary" />
               {(
                 [
                   {
@@ -987,18 +1006,19 @@ export default function ResultPage() {
                     label: isId ? "Aksi & Peluang" : "Actions & Events",
                   },
                 ] as const
-              ).map((tab) => {
+              ).map((tab, i) => {
                 const active = activeTab === tab.id;
                 return (
                   <button
                     key={tab.id}
                     type="button"
                     role="tab"
+                    style={gridCell(i)}
                     aria-selected={active}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`rounded-full px-5 py-2 text-xs font-semibold transition-[background-color,color] duration-120 ${
+                    className={`relative rounded-full px-5 py-2 text-xs font-semibold transition-colors duration-200 ${
                       active
-                        ? "bg-light-primary text-white"
+                        ? "text-white"
                         : "text-light-on-surface-variant hover:text-light-on-surface"
                     }`}
                   >
@@ -1151,7 +1171,7 @@ export default function ResultPage() {
                         key={entry.treeId}
                         type="button"
                         onClick={() => setSpecimenTreeId(entry.treeId)}
-                        className={`flex items-center gap-4 rounded-xl bg-light-surface p-4 text-left transition-[transform,border-color] duration-120 hover:-translate-y-0.5 ${
+                        className={`flex items-center gap-4 rounded-xl bg-light-surface p-4 text-left transition-[translate,border-color] duration-120 hover:-translate-y-0.5 ${
                           idx === 0
                             ? "border-2 border-light-primary"
                             : "border border-light-outline-variant hover:border-light-primary/60"
@@ -1289,11 +1309,15 @@ export default function ResultPage() {
                   </article>
                 </div>
 
+                <p className="text-sm text-light-on-surface-variant">
+                  {isId
+                    ? `Rumpun ${PARENT_CLUSTER_LABELS[savedResult.parentClusterId].id} tampil lebih dulu.`
+                    : `${PARENT_CLUSTER_LABELS[savedResult.parentClusterId].en} comes first.`}
+                </p>
+
                 <div className="relative overflow-hidden rounded-3xl">
                   <div className="grid grid-cols-3 items-stretch gap-4">
-                    {matchedOpportunities.map((op, idx) => {
-                      const matchPct = Math.max(84, primaryRank.percentage + 5 - idx * 4);
-                      return (
+                    {matchedOpportunities.map((op, idx) => (
                         <article
                           key={op.id}
                           className="flex flex-col overflow-hidden rounded-3xl border border-light-outline-variant bg-light-surface shadow-xs"
@@ -1316,9 +1340,10 @@ export default function ResultPage() {
                                     ? "Sertifikasi"
                                     : "Event"}
                               </span>
-                              <span className="inline-flex items-center rounded-full bg-light-primary px-2.5 py-1 font-mono text-[11px] font-semibold text-white tabular-nums shadow-xs">
-                                {matchPct}% {isId ? "Cocok" : "Fit"}
-                              </span>
+                              <PathTag
+                                onPath={op.tracks.includes(savedResult.parentClusterId)}
+                                isId={isId}
+                              />
                             </div>
                           </div>
 
@@ -1334,8 +1359,7 @@ export default function ResultPage() {
                             </p>
                           </div>
                         </article>
-                      );
-                    })}
+                    ))}
                   </div>
 
                   <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center bg-gradient-to-t from-light-background via-light-background/90 to-transparent px-6 pb-5 pt-14 backdrop-blur-[3px]">

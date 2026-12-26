@@ -1,17 +1,38 @@
 "use client";
 
-import React, { Suspense, useState } from "react";
+import React, { Suspense, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AnimatePresence, motion } from "motion/react";
 import { useApp } from "@/context/AppContext";
 import { Icon } from "@/components/ui/Icon";
 import { CampusCombobox } from "@/components/ui/CampusCombobox";
+import { EdgeLight } from "@/components/motion/EdgeLight";
+import { GlassThumb } from "@/components/motion/GlassThumb";
+import { gridCell } from "@/components/motion/SlidingThumb";
+import { Unfold } from "@/components/motion/Unfold";
 import { HeroForestWindCanvas } from "@/components/landing/HeroForestWindCanvas";
-import { EASE_UI, SPRING_TUNAS_POP } from "@/lib/motion";
-import type { RepoErrorCode } from "@/types/legit";
+import type { BilingualText, RepoErrorCode } from "@/types/legit";
 
 type AuthMode = "login" | "register";
+
+const INTRO: Record<AuthMode, { title: BilingualText; body: BilingualText }> = {
+  login: {
+    title: { id: "Belajar bareng Tunas yuk!", en: "Let's learn with Tunas!" },
+    body: {
+      id: "Simpan refleksi pohon hukummu dan temukan peluang terkurasi bersama Tunas. Gratis.",
+      en: "Save your legal career reflection and curated opportunities with Tunas. Free.",
+    },
+  },
+  register: {
+    title: { id: "Mulai Pohon Kariermu", en: "Plant your Career Tree" },
+    body: {
+      id: "Buat akun gratis untuk menyimpan 16 Pohon Karier dan daftar lomba hukummu.",
+      en: "Create a free account to save your 16 Career Trees and legal opportunities.",
+    },
+  },
+};
+
+const SHAKE = [0, -6, 6, -4, 4, 0].map((x) => ({ transform: `translateX(${x}px)` }));
 
 const SEMESTER_OPTIONS = [
   "1",
@@ -86,15 +107,19 @@ function AuthPageInner() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
-  const [submitting, setSubmitting] = useState(false);
+  const [busy, setBusy] = useState<"email" | "google" | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [shakeCount, setShakeCount] = useState(0);
   const [soonNotice, setSoonNotice] = useState<string | null>(null);
   const [successName, setSuccessName] = useState<string | null>(null);
 
+  const cardRef = useRef<HTMLDivElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const locked = Boolean(busy || successName);
+
   const triggerError = (msg: string) => {
     setErrorMsg(msg);
-    setShakeCount((c) => c + 1);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    cardRef.current?.animate(SHAKE, { duration: 280, easing: "ease-out" });
   };
 
   const handleSuccessRedirect = (displayName: string) => {
@@ -102,11 +127,12 @@ function AuthPageInner() {
     const target = nextPath.startsWith("/") ? nextPath : "/dashboard";
     window.setTimeout(() => {
       router.push(target);
-    }, 1150);
+    }, 600);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (locked) return;
     setErrorMsg(null);
     setSoonNotice(null);
 
@@ -125,12 +151,14 @@ function AuthPageInner() {
       return;
     }
 
-    setSubmitting(true);
+    setBusy("email");
     try {
       if (mode === "login") {
         const res = await loginStudent(email.trim(), password);
         if (!res.ok) {
           triggerError(getErrorCopy(res.code, locale, res.message));
+          // Ready to type the right one
+          if (res.code === "invalid_credentials") passwordRef.current?.select();
           return;
         }
         handleSuccessRedirect(res.data.name);
@@ -149,14 +177,14 @@ function AuthPageInner() {
         handleSuccessRedirect(res.data.name);
       }
     } finally {
-      setSubmitting(false);
+      setBusy(null);
     }
   };
 
   const handleGoogle = async () => {
     setErrorMsg(null);
     setSoonNotice(null);
-    setSubmitting(true);
+    setBusy("google");
     try {
       const res = await loginWithGoogle();
       if (!res.ok) {
@@ -167,7 +195,7 @@ function AuthPageInner() {
         handleSuccessRedirect(res.data.name);
       }
     } finally {
-      setSubmitting(false);
+      setBusy(null);
     }
   };
 
@@ -206,7 +234,7 @@ function AuthPageInner() {
       <header className="relative z-20 mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link
           href="/"
-          className="inline-flex items-center gap-2.5 rounded-full bg-white/90 px-3.5 py-1.5 text-sm font-medium text-light-on-surface shadow-sm backdrop-blur-sm transition-[transform,background-color] duration-120 hover:bg-white active:scale-[0.98]"
+          className="inline-flex items-center gap-2.5 rounded-full bg-white/90 px-3.5 py-1.5 text-sm font-medium text-light-on-surface shadow-sm backdrop-blur-sm transition-[scale,background-color] duration-120 hover:bg-white active:scale-[0.98]"
         >
           <img
             src="/images/legit-emblem.png"
@@ -239,367 +267,345 @@ function AuthPageInner() {
       </header>
 
       {/* Main Content */}
-      <main className="relative z-10 mx-auto flex min-h-[calc(100vh-4rem)] max-w-5xl flex-col items-center justify-center px-4 pb-12 pt-4 sm:px-6 lg:py-8">
-        {/* Stitch 02 — Mulai Gratis Cream-Glow Centered Auth Card */}
+      <main className="relative z-10 mx-auto flex min-h-[calc(100vh-4rem)] max-w-5xl flex-col items-center px-4 pb-12 pt-4 sm:px-6 sm:pt-[max(1rem,calc(50svh-24.5rem))]">
+        {/* Placed by its top edge, not centered: the tabs stay still while the card grows below them */}
         <div
-          key={shakeCount}
-          className={`w-full max-w-[420px] rounded-3xl border border-light-outline-variant bg-gradient-to-b from-tunas-cream via-light-surface to-light-surface p-7 shadow-xl ${
-            shakeCount > 0 && errorMsg ? "legit-shake" : ""
-          }`}
+          ref={cardRef}
+          className="w-full max-w-[420px] rounded-3xl border border-light-outline-variant bg-gradient-to-b from-tunas-cream via-light-surface to-light-surface p-7 shadow-xl"
         >
-          <AnimatePresence mode="wait">
-            {successName ? (
-              <motion.div
-                key="auth-success-view"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.24, ease: EASE_UI }}
-                className="flex flex-col items-center py-8 text-center"
-              >
-                <motion.div
-                  initial={{ scale: 0.6, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  transition={SPRING_TUNAS_POP}
-                  className="flex h-16 w-16 items-center justify-center rounded-full bg-light-surface-variant text-light-primary"
-                >
-                  <Icon name="check_circle" size={34} />
-                </motion.div>
-                <p className="mt-4 font-mono text-xs uppercase tracking-wider text-light-primary">
-                  {isId ? "Siap Tumbuh" : "Ready to Grow"}
-                </p>
-                <h1 className="mt-1 font-display text-[30px] font-semibold leading-tight text-light-on-surface">
-                  {isId ? `Selamat datang, ${successName}!` : `Welcome, ${successName}!`}
-                </h1>
-                <p className="mt-2 max-w-xs text-sm text-light-on-surface-variant">
-                  {isId
-                    ? "Akunmu aktif. Kami sedang membuka ruang Pohon Kariermu..."
-                    : "Your account is ready. Opening your Career Tree space..."}
-                </p>
-                <div className="mt-6 flex flex-wrap justify-center gap-3">
-                  <Link
-                    href={nextPath.startsWith("/") ? nextPath : "/dashboard"}
-                    className="inline-flex items-center gap-2 rounded-full bg-light-primary px-5 py-2.5 text-sm font-medium text-white transition-[transform,background-color] duration-120 hover:bg-light-primary-container active:scale-[0.98]"
+          <div className="flex flex-col items-center text-center">
+            <img
+              src="/images/tunas-hero.png"
+              alt="Maskot Tunas melambaikan tangan"
+              className="h-20 w-20 object-contain drop-shadow-xs"
+            />
+            {/* Both intros share one cell, so switching never changes the height above the tabs */}
+            <div className="mt-3 grid">
+              {(["login", "register"] as const).map((m) => {
+                const Title = mode === m ? "h1" : "p";
+                return (
+                  <div
+                    key={m}
+                    aria-hidden={mode !== m}
+                    className={`flex flex-col items-center justify-center [grid-area:1/1] transition-[opacity,visibility] duration-200 ${
+                      mode === m ? "" : "invisible opacity-0"
+                    }`}
                   >
-                    {isId ? "Lanjutkan" : "Continue"}
-                    <Icon name="arrow_forward" size={16} />
-                  </Link>
-                  <Link
-                    href="/profil"
-                    className="inline-flex items-center gap-2 rounded-full border border-light-outline-variant bg-light-surface-container-low px-4 py-2.5 text-sm font-medium text-light-on-surface transition-[background-color] duration-120 hover:bg-light-surface-container"
-                  >
-                    {isId ? "Pilih Profil" : "Switch Profile"}
-                  </Link>
-                </div>
-              </motion.div>
-            ) : (
-              <motion.div
-                key="auth-form-view"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.18, ease: EASE_UI }}
-              >
-                <div className="flex flex-col items-center text-center">
-                  <img
-                    src="/images/tunas-hero.png"
-                    alt="Maskot Tunas melambaikan tangan"
-                    className="h-20 w-20 object-contain drop-shadow-xs"
-                  />
-                  <h1 className="mt-3 font-display text-[28px] font-semibold leading-tight text-light-on-surface sm:text-[32px]">
-                    {mode === "login"
-                      ? isId
-                        ? "Belajar bareng Tunas yuk!"
-                        : "Let's learn with Tunas!"
-                      : isId
-                        ? "Mulai Pohon Kariermu"
-                        : "Plant your Career Tree"}
-                  </h1>
-                  <p className="mt-1.5 max-w-xs text-sm text-light-on-surface-variant">
-                    {mode === "login"
-                      ? isId
-                        ? "Simpan refleksi pohon hukummu dan temukan peluang terkurasi bersama Tunas. Gratis."
-                        : "Save your legal career reflection and curated opportunities with Tunas. Free."
-                      : isId
-                        ? "Buat akun gratis untuk menyimpan 16 Pohon Karier dan daftar lomba hukummu."
-                        : "Create a free account to save your 16 Career Trees and legal opportunities."}
-                  </p>
-                </div>
-
-                {/* Mode Switcher */}
-                <div
-                  role="tablist"
-                  aria-label="Auth mode"
-                  className="mt-5 grid grid-cols-2 rounded-full border border-light-outline-variant bg-light-surface-container p-1"
-                >
-                  {(["login", "register"] as const).map((tab) => {
-                    const active = mode === tab;
-                    return (
-                      <button
-                        key={tab}
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        onClick={() => {
-                          setMode(tab);
-                          setErrorMsg(null);
-                          setSoonNotice(null);
-                        }}
-                        className={`rounded-full py-2 text-sm font-medium transition-[background-color,color] duration-160 ${
-                          active
-                            ? "bg-light-primary text-white shadow-sm"
-                            : "text-light-on-surface-variant hover:text-light-on-surface"
-                        }`}
-                      >
-                        {tab === "login"
-                          ? isId
-                            ? "Masuk"
-                            : "Sign In"
-                          : isId
-                            ? "Daftar Gratis"
-                            : "Register Free"}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Social Providers */}
-                <div className="mt-5 space-y-2.5">
-                  <button
-                    type="button"
-                    disabled={submitting}
-                    onClick={handleGoogle}
-                    className="flex w-full items-center justify-center gap-2.5 rounded-full border border-light-outline-variant bg-white px-4 py-2.5 text-sm font-medium text-light-on-surface transition-[transform,background-color] duration-120 hover:bg-light-surface-container-low active:scale-[0.985] disabled:opacity-60"
-                  >
-                    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-                      <path
-                        fill="#4285F4"
-                        d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z"
-                      />
-                      <path
-                        fill="#34A853"
-                        d="M12 24c3.24 0 5.95-1.07 7.93-2.9l-3.87-3c-1.07.72-2.44 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.29v3.1A12 12 0 0 0 12 24z"
-                      />
-                      <path
-                        fill="#FBBC05"
-                        d="M5.28 14.3a7.18 7.18 0 0 1 0-4.6V6.6H1.29a12 12 0 0 0 0 10.8l3.99-3.1z"
-                      />
-                      <path
-                        fill="#EA4335"
-                        d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.6l3.99 3.1c.95-2.84 3.6-4.95 6.72-4.95z"
-                      />
-                    </svg>
-                    {isId ? "Lanjutkan dengan Google" : "Continue with Google"}
-                  </button>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleSoonProvider("Campus SSO")}
-                      className="flex items-center justify-center gap-1.5 rounded-full border border-light-outline-variant/80 bg-light-surface-container-low px-3 py-2 text-xs font-medium text-light-on-surface-variant transition-[background-color] duration-120 hover:bg-light-surface-container"
-                    >
-                      <Icon name="school" size={15} />
-                      {isId ? "Akun Kampus" : "Campus SSO"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleSoonProvider("Apple")}
-                      className="flex items-center justify-center gap-1.5 rounded-full border border-light-outline-variant/80 bg-light-surface-container-low px-3 py-2 text-xs font-medium text-light-on-surface-variant transition-[background-color] duration-120 hover:bg-light-surface-container"
-                    >
-                      <Icon name="lock" size={14} />
-                      Apple ID
-                    </button>
-                  </div>
-
-                  {soonNotice ? (
-                    <p
-                      role="status"
-                      className="rounded-[12px] border border-light-tertiary/20 bg-light-tertiary-container/60 px-3 py-2 text-xs text-light-on-tertiary-container"
-                    >
-                      {soonNotice}
+                    <Title className="font-display text-2xl font-semibold leading-tight text-light-on-surface sm:text-[32px]">
+                      {INTRO[m].title[locale]}
+                    </Title>
+                    <p className="mt-1.5 max-w-xs text-sm text-light-on-surface-variant text-balance">
+                      {INTRO[m].body[locale]}
                     </p>
-                  ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Mode Switcher */}
+          <div
+            role="tablist"
+            aria-label="Auth mode"
+            className="mt-6 grid grid-cols-2 rounded-full border border-light-outline-variant bg-light-surface-container"
+          >
+            <GlassThumb at={mode === "login" ? 0 : 1} warm={mode === "register"} />
+            {(["login", "register"] as const).map((tab, i) => {
+              const active = mode === tab;
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  disabled={locked}
+                  style={gridCell(i)}
+                  onClick={() => {
+                    setMode(tab);
+                    setErrorMsg(null);
+                    setSoonNotice(null);
+                  }}
+                  className={`relative cursor-pointer rounded-full py-2.5 text-sm font-medium transition-colors duration-280 ${
+                    active
+                      ? tab === "register"
+                        ? "text-light-on-tertiary-container"
+                        : "text-white"
+                      : "text-light-on-surface-variant hover:text-light-on-surface"
+                  }`}
+                >
+                  {tab === "login"
+                    ? isId
+                      ? "Masuk"
+                      : "Sign In"
+                    : isId
+                      ? "Daftar Gratis"
+                      : "Register Free"}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Social Providers */}
+          <div className="mt-6 space-y-2.5">
+            <button
+              type="button"
+              disabled={locked}
+              onClick={handleGoogle}
+              className="flex w-full items-center justify-center gap-2.5 rounded-full border border-light-outline-variant bg-white px-4 py-2.5 text-sm font-medium text-light-on-surface transition-[scale,background-color] duration-120 hover:bg-light-surface-container-low active:scale-[0.985] disabled:opacity-60"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="#4285F4"
+                  d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 24c3.24 0 5.95-1.07 7.93-2.9l-3.87-3c-1.07.72-2.44 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.29v3.1A12 12 0 0 0 12 24z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M5.28 14.3a7.18 7.18 0 0 1 0-4.6V6.6H1.29a12 12 0 0 0 0 10.8l3.99-3.1z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.6l3.99 3.1c.95-2.84 3.6-4.95 6.72-4.95z"
+                />
+              </svg>
+              {isId ? "Lanjutkan dengan Google" : "Continue with Google"}
+            </button>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => handleSoonProvider("Campus SSO")}
+                className="flex items-center justify-center gap-1.5 rounded-full border border-light-outline-variant/80 bg-light-surface-container-low px-3 py-2 text-xs font-medium text-light-on-surface-variant transition-[scale,background-color] duration-120 hover:bg-light-surface-container active:scale-[0.97]"
+              >
+                <Icon name="school" size={15} />
+                {isId ? "Akun Kampus" : "Campus SSO"}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSoonProvider("Apple")}
+                className="flex items-center justify-center gap-1.5 rounded-full border border-light-outline-variant/80 bg-light-surface-container-low px-3 py-2 text-xs font-medium text-light-on-surface-variant transition-[scale,background-color] duration-120 hover:bg-light-surface-container active:scale-[0.97]"
+              >
+                <Icon name="lock" size={14} />
+                Apple ID
+              </button>
+            </div>
+
+            <Unfold show={Boolean(soonNotice)}>
+              <p
+                role="status"
+                className="rounded-[12px] border border-light-tertiary/20 bg-light-tertiary-container/60 px-3 py-2 text-xs text-light-on-tertiary-container"
+              >
+                {soonNotice}
+              </p>
+            </Unfold>
+          </div>
+
+          {/* Divider */}
+          <div className="my-5 flex items-center gap-3">
+            <div className="h-px flex-1 bg-light-outline-variant" />
+            <span className="font-mono text-[11px] uppercase tracking-wider text-light-outline">
+              {isId ? "atau dengan email" : "or with email"}
+            </span>
+            <div className="h-px flex-1 bg-light-outline-variant" />
+          </div>
+
+          {/* Email + Password Form */}
+          <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
+            <Unfold show={mode === "register"}>
+              <div className="space-y-3.5 pb-3.5">
+                <div>
+                  <label
+                    htmlFor="auth-name"
+                    className="mb-1 block text-xs font-medium text-light-on-surface-variant"
+                  >
+                    {isId ? "Nama Lengkap" : "Full Name"}
+                  </label>
+                  <input
+                    id="auth-name"
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder={isId ? "cth. Alya Putri" : "e.g. Alya Putri"}
+                    className="w-full rounded-[14px] border border-light-outline-variant bg-light-surface-container-low px-3.5 py-2.5 text-sm text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:bg-white focus:outline-none"
+                    required
+                  />
                 </div>
 
-                {/* Divider */}
-                <div className="my-5 flex items-center gap-3">
-                  <div className="h-px flex-1 bg-light-outline-variant" />
-                  <span className="font-mono text-[11px] uppercase tracking-wider text-light-outline">
-                    {isId ? "atau dengan email" : "or with email"}
-                  </span>
-                  <div className="h-px flex-1 bg-light-outline-variant" />
-                </div>
-
-                {/* Email + Password Form */}
-                <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
-                  {mode === "register" ? (
-                    <>
-                      <div>
-                        <label
-                          htmlFor="auth-name"
-                          className="mb-1 block text-xs font-medium text-light-on-surface-variant"
-                        >
-                          {isId ? "Nama Lengkap" : "Full Name"}
-                        </label>
-                        <input
-                          id="auth-name"
-                          type="text"
-                          value={name}
-                          onChange={(e) => setName(e.target.value)}
-                          placeholder={isId ? "cth. Alya Putri" : "e.g. Alya Putri"}
-                          className="w-full rounded-[14px] border border-light-outline-variant bg-light-surface-container-low px-3.5 py-2.5 text-sm text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:bg-white focus:outline-none"
-                          required
-                        />
-                      </div>
-
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                        <div className="sm:col-span-2">
-                          <label
-                            htmlFor="auth-university"
-                            className="mb-1 block text-xs font-medium text-light-on-surface-variant"
-                          >
-                            {isId ? "Nama Kampus" : "Campus / University"}
-                          </label>
-                          <CampusCombobox
-                            id="auth-university"
-                            value={university}
-                            onChange={setUniversity}
-                            locale={locale}
-                            required
-                            placeholder={
-                              isId
-                                ? "Cari kampus (UI, UGM...)"
-                                : "Search campus (UI, UGM...)"
-                            }
-                            inputClassName="rounded-[14px] border border-light-outline-variant bg-light-surface-container-low px-3.5 py-2.5 text-sm text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:bg-white focus:outline-none"
-                          />
-                        </div>
-                        <div>
-                          <label
-                            htmlFor="auth-semester"
-                            className="mb-1 block text-xs font-medium text-light-on-surface-variant"
-                          >
-                            {isId ? "Semester" : "Semester"}
-                          </label>
-                          <select
-                            id="auth-semester"
-                            value={semester}
-                            onChange={(e) => setSemester(e.target.value)}
-                            className="w-full rounded-[14px] border border-light-outline-variant bg-light-surface-container-low px-3 py-2.5 text-sm text-light-on-surface focus:border-light-primary focus:bg-white focus:outline-none"
-                          >
-                            {SEMESTER_OPTIONS.map((opt) => (
-                              <option key={opt} value={opt}>
-                                {opt.length <= 2 ? `Sem ${opt}` : opt}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                      </div>
-                    </>
-                  ) : null}
-
-                  <div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="sm:col-span-2">
                     <label
-                      htmlFor="auth-email"
+                      htmlFor="auth-university"
                       className="mb-1 block text-xs font-medium text-light-on-surface-variant"
                     >
-                      Email
+                      {isId ? "Nama Kampus" : "Campus / University"}
                     </label>
-                    <input
-                      id="auth-email"
-                      type="email"
-                      autoComplete="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="nama@kampus.ac.id"
-                      className="w-full rounded-[14px] border border-light-outline-variant bg-light-surface-container-low px-3.5 py-2.5 text-sm text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:bg-white focus:outline-none"
+                    <CampusCombobox
+                      id="auth-university"
+                      value={university}
+                      onChange={setUniversity}
+                      locale={locale}
                       required
+                      placeholder={
+                        isId
+                          ? "Cari kampus (UI, UGM...)"
+                          : "Search campus (UI, UGM...)"
+                      }
+                      inputClassName="rounded-[14px] border border-light-outline-variant bg-light-surface-container-low px-3.5 py-2.5 text-sm text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:bg-white focus:outline-none"
                     />
                   </div>
-
                   <div>
                     <label
-                      htmlFor="auth-password"
+                      htmlFor="auth-semester"
                       className="mb-1 block text-xs font-medium text-light-on-surface-variant"
                     >
-                      {isId ? "Kata Sandi" : "Password"}
+                      {isId ? "Semester" : "Semester"}
                     </label>
-                    <div className="relative">
-                      <input
-                        id="auth-password"
-                        type={showPassword ? "text" : "password"}
-                        autoComplete={
-                          mode === "login" ? "current-password" : "new-password"
-                        }
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder={isId ? "Minimal 6 karakter" : "At least 6 characters"}
-                        className="w-full rounded-[14px] border border-light-outline-variant bg-light-surface-container-low py-2.5 pl-3.5 pr-11 text-sm text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:bg-white focus:outline-none"
-                        required
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword((prev) => !prev)}
-                        aria-label={showPassword ? "Hide password" : "Show password"}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-light-outline transition-[color] duration-120 hover:text-light-on-surface"
-                      >
-                        <Icon
-                          name={showPassword ? "visibility_off" : "visibility"}
-                          size={18}
-                        />
-                      </button>
-                    </div>
-                  </div>
-
-                  {errorMsg ? (
-                    <div
-                      role="alert"
-                      className="rounded-[14px] border border-light-error/30 bg-light-error-container px-3.5 py-2.5 text-xs font-medium text-light-on-error-container"
+                    <select
+                      id="auth-semester"
+                      value={semester}
+                      onChange={(e) => setSemester(e.target.value)}
+                      className="w-full rounded-[14px] border border-light-outline-variant bg-light-surface-container-low px-3 py-2.5 text-sm text-light-on-surface focus:border-light-primary focus:bg-white focus:outline-none"
                     >
-                      {errorMsg}
-                    </div>
-                  ) : null}
-
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="mt-1 flex w-full items-center justify-center gap-2 rounded-full bg-light-primary px-6 py-3 text-sm font-semibold text-white shadow-sm transition-[transform,background-color] duration-120 hover:bg-light-primary-container active:scale-[0.985] disabled:opacity-60"
-                  >
-                    {submitting
-                      ? isId
-                        ? "Memproses..."
-                        : "Please wait..."
-                      : mode === "login"
-                        ? isId
-                          ? "Masuk Sekarang"
-                          : "Sign In"
-                        : isId
-                          ? "Buat Akun & Mulai Gratis"
-                          : "Create Free Account"}
-                    <Icon name="arrow_forward" size={16} />
-                  </button>
-                </form>
-
-                {/* Bottom Links */}
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-light-outline-variant/60 pt-4 text-xs text-light-on-surface-variant">
-                  <Link
-                    href="/profil"
-                    className="inline-flex items-center gap-1 font-medium text-light-primary hover:underline"
-                  >
-                    <Icon name="person" size={14} />
-                    {isId ? "Pilih profil tersimpan" : "Saved device profiles"}
-                  </Link>
-                  <span className="font-mono text-[11px] text-light-outline">
-                    {isCloudMode
-                      ? "Supabase Cloud"
-                      : isId
-                        ? "Mode Lokal Browser"
-                        : "Local Browser Mode"}
-                  </span>
+                      {SEMESTER_OPTIONS.map((opt) => (
+                        <option key={opt} value={opt}>
+                          {opt.length <= 2 ? `Sem ${opt}` : opt}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
-              </motion.div>
+              </div>
+            </Unfold>
+
+            <div>
+              <label
+                htmlFor="auth-email"
+                className="mb-1 block text-xs font-medium text-light-on-surface-variant"
+              >
+                Email
+              </label>
+              <input
+                id="auth-email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="nama@kampus.ac.id"
+                className="w-full rounded-[14px] border border-light-outline-variant bg-light-surface-container-low px-3.5 py-2.5 text-sm text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:bg-white focus:outline-none"
+                required
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="auth-password"
+                className="mb-1 block text-xs font-medium text-light-on-surface-variant"
+              >
+                {isId ? "Kata Sandi" : "Password"}
+              </label>
+              <div className="relative">
+                <input
+                  ref={passwordRef}
+                  id="auth-password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete={
+                    mode === "login" ? "current-password" : "new-password"
+                  }
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={isId ? "Minimal 6 karakter" : "At least 6 characters"}
+                  className="w-full rounded-[14px] border border-light-outline-variant bg-light-surface-container-low py-2.5 pl-3.5 pr-11 text-sm text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:bg-white focus:outline-none"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={
+                    showPassword
+                      ? isId
+                        ? "Sembunyikan kata sandi"
+                        : "Hide password"
+                      : isId
+                        ? "Tampilkan kata sandi"
+                        : "Show password"
+                  }
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-light-outline transition-[color] duration-120 hover:text-light-on-surface"
+                >
+                  <Icon
+                    name={showPassword ? "visibility_off" : "visibility"}
+                    size={18}
+                  />
+                </button>
+              </div>
+            </div>
+
+            <Unfold show={Boolean(errorMsg)}>
+              <div className="pb-3.5">
+                <div
+                  role="alert"
+                  className="rounded-[14px] border border-light-error/30 bg-light-error-container px-3.5 py-2.5 text-xs font-medium text-light-on-error-container"
+                >
+                  {errorMsg}
+                </div>
+              </div>
+            </Unfold>
+
+            <button
+              type="submit"
+              disabled={locked}
+              className="relative flex h-12 w-full cursor-pointer items-center justify-center rounded-full bg-light-primary px-6 text-sm font-semibold text-white shadow-sm transition-[scale,background-color] duration-120 enabled:hover:bg-light-primary-container enabled:active:scale-[0.98] disabled:cursor-default"
+            >
+              {busy === "email" && <EdgeLight height={48} loop />}
+              <span
+                key={successName ? "done" : (busy ?? mode)}
+                aria-live="polite"
+                className="legit-label-in flex items-center gap-2"
+              >
+                {successName ? (
+                  <>
+                    <Icon name="check" size={18} />
+                    {isId ? `Selamat datang, ${successName}!` : `Welcome, ${successName}!`}
+                  </>
+                ) : busy === "email" ? (
+                  isId ? (
+                    "Memproses..."
+                  ) : (
+                    "Please wait..."
+                  )
+                ) : (
+                  <>
+                    {mode === "login"
+                      ? isId
+                        ? "Masuk Sekarang"
+                        : "Sign In"
+                      : isId
+                        ? "Buat Akun & Mulai Gratis"
+                        : "Create Free Account"}
+                    <Icon name="arrow_forward" size={16} />
+                  </>
+                )}
+              </span>
+            </button>
+          </form>
+
+          {/* Bottom Links */}
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-light-outline-variant/60 pt-4 text-xs text-light-on-surface-variant">
+            <Link
+              href="/profil"
+              className="inline-flex items-center gap-1 font-medium text-light-primary hover:underline"
+            >
+              <Icon name="person" size={14} />
+              {isId ? "Pilih profil tersimpan" : "Saved device profiles"}
+            </Link>
+            {!isCloudMode && (
+              <span className="font-mono text-[11px] text-light-outline">
+                {isId ? "Mode Lokal Browser" : "Local Browser Mode"}
+              </span>
             )}
-          </AnimatePresence>
+          </div>
         </div>
       </main>
     </div>
