@@ -156,13 +156,13 @@ export function HeroSection() {
             )}
 
             <div className="mx-auto flex max-w-[300px] flex-col gap-0.5 pt-1 font-jakarta">
-              <p className="text-[17px] leading-snug font-semibold text-light-on-surface text-balance">
-                {isId ? "Tes karier gratis untuk mahasiswa hukum" : "A free career test for law students"}
+              <p className="text-[23px] leading-tight font-semibold text-light-on-surface text-balance">
+                {isId ? "Kuliah hukum, nanti mau jadi apa?" : "Studying law, but what comes next?"}
               </p>
               <p className="text-[13.5px] leading-relaxed text-light-on-surface-variant text-pretty">
                 {isId
-                  ? "Sekitar 12 menit untuk melihat profesi hukum yang paling dekat denganmu."
-                  : "About 12 minutes to see which legal profession is closest to you."}
+                  ? "Tes karier gratis untuk mahasiswa hukum. Sekitar 12 menit untuk melihat profesi yang paling dekat denganmu."
+                  : "A free career test for law students. About 12 minutes to see which profession is closest to you."}
               </p>
             </div>
           </div>
@@ -179,7 +179,7 @@ export function HeroSection() {
               href="#pratinjau"
               className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-light-primary px-6 py-3.5 text-label-lg tracking-wide text-light-on-primary shadow-sm transition-[scale,background-color] duration-120 ease-out hover:bg-light-primary-container active:scale-95"
             >
-              {isId ? "Mulai Uji Insting" : "Test Your Instincts"}
+              {isId ? "Coba Sekarang" : "Try It Now"}
               <Icon name="arrow_forward" size={16} />
             </a>
             <span className="text-label-sm text-light-on-surface-variant tabular-nums">
@@ -267,13 +267,13 @@ export function HeroSection() {
                   {isId ? "Tunas · Mentor Karier" : "Tunas · Career Mentor"}
                 </span>
               </div>
-              <p className="max-w-xs text-title-lg font-semibold text-light-on-surface text-balance">
-                {isId ? "Tes karier gratis untuk mahasiswa hukum" : "A free career test for law students"}
+              <p className="max-w-xs text-[30px] leading-tight font-semibold text-light-on-surface text-balance">
+                {isId ? "Kuliah hukum, nanti mau jadi apa?" : "Studying law, but what comes next?"}
               </p>
               <p className="max-w-xs text-body-sm text-light-on-surface text-pretty">
                 {isId
-                  ? "Jawab 45 skenario kampus, sekitar 12 menit, lalu lihat mana dari 16 profesi hukum yang paling dekat denganmu."
-                  : "Answer 45 campus scenarios in about 12 minutes, then see which of 16 legal professions is closest to you."}
+                  ? "Tes karier gratis untuk mahasiswa hukum. Jawab 45 skenario kampus, sekitar 12 menit, lalu lihat mana dari 16 profesi hukum yang paling dekat denganmu."
+                  : "A free career test for law students. Answer 45 campus scenarios in about 12 minutes, then see which of 16 legal professions is closest to you."}
               </p>
             </div>
 

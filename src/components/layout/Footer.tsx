@@ -17,7 +17,7 @@ const COLUMNS: { title: BilingualText; items: FooterLink[] }[] = [
   {
     title: { id: "Jelajahi", en: "Explore" },
     items: [
-      { label: { id: "Uji Insting", en: "Instinct Test" }, href: "/#pratinjau" },
+      { label: { id: "Coba 3 Skenario", en: "Try 3 Scenarios" }, href: "/#pratinjau" },
       { label: { id: "16 Pohon Profesi", en: "16 Career Trees" }, href: "/#profesi" },
       { label: { id: "Peluang Terkurasi", en: "Curated Picks" }, href: "/#peluang" },
       { label: { id: "Paket & Akses", en: "Plans & Access" }, href: "/#paket" },
@@ -26,7 +26,7 @@ const COLUMNS: { title: BilingualText; items: FooterLink[] }[] = [
   {
     title: { id: "Mulai", en: "Get Started" },
     items: [
-      { label: { id: "45 Skenario", en: "45 Scenarios" }, href: "/quiz" },
+      { label: { id: "Tes Karier", en: "Career Test" }, href: "/quiz" },
       { label: { id: "Lomba & Sertifikasi", en: "Opportunities" }, href: "/opportunities" },
       { label: { id: "Masuk", en: "Sign In" }, href: "/auth" },
     ],

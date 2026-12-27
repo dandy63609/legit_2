@@ -46,7 +46,7 @@ function computePreviewTree(picks: Picks) {
   };
 }
 
-/** One continuous tree: sprout, then trunk, then leaves, each kept as the next grows. */
+/** One continuous tree: roots, then trunk, then leaves, each kept as the next grows. */
 function GrowthTree({ stage, label }: { stage: number; label: string }) {
   const grow = { duration: 0.36, ease: EASE_TREE };
   return (
@@ -75,7 +75,7 @@ function GrowthTree({ stage, label }: { stage: number; label: string }) {
       <path d="M62 204C132 200 228 200 298 204" stroke="#3D3A34" strokeWidth="1.4" strokeLinecap="round" />
       <path d="M98 210C140 208 216 208 262 210" stroke="#726B5F" strokeWidth="0.9" strokeLinecap="round" strokeDasharray="6 4" />
 
-      {/* 1. Tunas */}
+      {/* 1. Akar */}
       <motion.g
         initial={false}
         animate={{ opacity: stage >= 1 ? 1 : 0.35, scale: stage >= 1 ? 1 : 0.92 }}
@@ -137,41 +137,41 @@ const STAGES = [
   {
     badge: { id: "Tahap: Siap Tumbuh", en: "Stage: Ready to Grow" },
     caption: {
-      id: "Jawab pertanyaan ke-1 untuk menumbuhkan Tunas pertamamu.",
-      en: "Answer question 1 to grow your first sprout.",
+      id: "Jawab skenario pertama untuk menumbuhkan akar pohonmu.",
+      en: "Answer the first scenario to grow your roots.",
     },
   },
   {
-    badge: { id: "Tahap 1: Tunas", en: "Stage 1: Sprout" },
+    badge: { id: "Tahap 1: Akar", en: "Stage 1: Roots" },
     caption: {
-      id: "Tunas berakar! Klik Berikutnya untuk menumbuhkan Batang di atasnya.",
-      en: "Your sprout has rooted! Click Next to grow the trunk.",
+      id: "Akarnya sudah tumbuh! Klik Berikutnya, lalu jawab untuk menumbuhkan batang.",
+      en: "Your roots have grown! Click Next, then answer to grow the trunk.",
     },
   },
   {
-    badge: { id: "Tahap 2: Tunas + Batang", en: "Stage 2: Sprout + Trunk" },
+    badge: { id: "Tahap 2: Akar + Batang", en: "Stage 2: Roots + Trunk" },
     caption: {
-      id: "Batang tumbuh menyatu dengan Tunas! Klik Berikutnya untuk menumbuhkan Daun.",
-      en: "The trunk has joined your sprout! Click Next to grow the leaves.",
+      id: "Batangnya sudah berdiri! Klik Berikutnya, lalu jawab untuk menumbuhkan daun.",
+      en: "The trunk is standing! Click Next, then answer to grow the leaves.",
     },
   },
   {
     badge: { id: "Tahap 3: Pohon Utuh", en: "Stage 3: Full Tree" },
     caption: {
-      id: "Tunas, Batang, dan Daun menyatu utuh! Klik Lihat Hasil untuk melihat kecocokanmu.",
-      en: "Sprout, trunk, and leaves are complete! Click See Result for your match.",
+      id: "Pohonmu sudah utuh! Klik Lihat Hasil untuk melihat arah awalmu.",
+      en: "Your tree is complete! Click See Result for your early direction.",
     },
   },
 ];
 
 const STAGE_PILLS = [
-  { icon: "spa" as const, label: { id: "1. Tunas", en: "1. Sprout" } },
+  { icon: "spa" as const, label: { id: "1. Akar", en: "1. Roots" } },
   { icon: "park" as const, label: { id: "2. Batang", en: "2. Trunk" } },
   { icon: "forest" as const, label: { id: "3. Daun", en: "3. Leaves" } },
 ];
 
 export function ScenarioPreviewSection() {
-  const { locale } = useApp();
+  const { locale, currentUser } = useApp();
   const isId = locale === "id";
   const total = LANDING_PREVIEW_EVENTS.length;
 
@@ -219,7 +219,7 @@ export function ScenarioPreviewSection() {
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <Reveal className="mx-auto mb-12 flex max-w-2xl flex-col gap-3 text-center">
           <h2 className="font-display text-display-md-mobile text-light-on-surface text-balance lg:text-display-md">
-            {isId ? "Cicipi dulu tiga skenarionya" : "Get a taste with three scenarios"}
+            {isId ? "Coba 3 skenario dulu, tanpa daftar" : "Try 3 scenarios first, no sign-up"}
           </h2>
           <p className="text-body-md text-light-on-surface-variant text-pretty">
             {isId
@@ -273,21 +273,16 @@ export function ScenarioPreviewSection() {
                             type="button"
                             aria-pressed={active}
                             onClick={() => handleSelect(opt.letter)}
-                            className={`flex cursor-pointer flex-col gap-1.5 rounded-md border p-4 text-left transition-colors duration-120 hover:border-light-primary hover:bg-light-surface-variant ${
+                            className={`flex cursor-pointer items-start gap-3 rounded-md border p-4 text-left transition-colors duration-120 hover:border-light-primary hover:bg-light-surface-variant ${
                               active
                                 ? "border-light-primary bg-light-surface-variant"
                                 : "border-light-outline-variant bg-light-surface"
                             }`}
                           >
-                            <span className="flex items-center gap-3">
-                              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-light-surface-container font-mono text-mono-md text-light-on-surface">
-                                {opt.letter}
-                              </span>
-                              <span className="text-title-md text-light-on-surface">
-                                {opt.title[locale]}
-                              </span>
+                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-light-surface-container font-mono text-mono-md text-light-on-surface">
+                              {opt.letter}
                             </span>
-                            <span className="pl-10 text-body-sm text-light-on-surface-variant">
+                            <span className="pt-0.5 text-body-md text-light-on-surface">
                               {opt.text[locale]}
                             </span>
                           </button>
@@ -302,8 +297,8 @@ export function ScenarioPreviewSection() {
                             ? "Pilihan tercatat — amati pertumbuhan pohonmu!"
                             : "Choice saved — watch your tree grow!"
                           : isId
-                            ? "Pilih salah satu respons di atas."
-                            : "Pick one of the responses above."}
+                            ? "Pilih salah satu jawaban di atas."
+                            : "Pick one of the answers above."}
                       </p>
                       <button
                         type="button"
@@ -338,6 +333,7 @@ export function ScenarioPreviewSection() {
                         {isId
                           ? "Tes lengkap membandingkan 45 jawabanmu dengan 16 profesi dan menunjukkan seberapa dekat masing-masing."
                           : "The full test compares all 45 answers with 16 professions and shows how close each one is."}
+                        {!currentUser && (isId ? " Perlu akun gratis." : " Needs a free account.")}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-light-outline-variant pt-4">
@@ -373,7 +369,7 @@ export function ScenarioPreviewSection() {
                     {isId ? "Pertumbuhan Pohon" : "Tree Growth"}
                   </h3>
                   <p className="font-mono text-label-sm text-light-on-surface-variant">
-                    {isId ? "TUNAS · BATANG · DAUN" : "SPROUT · TRUNK · LEAVES"}
+                    {isId ? "AKAR · BATANG · DAUN" : "ROOTS · TRUNK · LEAVES"}
                   </p>
                 </div>
               </div>

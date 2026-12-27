@@ -9,14 +9,14 @@ import type { BilingualText, DimensionCode } from "@/types/legit";
 
 const STEPS: { title: BilingualText; body: BilingualText }[] = [
   {
-    title: { id: "Setiap pilihan meninggalkan jejak", en: "Every choice leaves a trace" },
+    title: { id: "Jawabanmu dihitung", en: "Your answers are counted" },
     body: {
-      id: "Tiap jawaban menyentuh dua dari 12 dimensi kerja hukum. Kamu tidak melihatnya saat memilih, supaya jawabanmu tetap alami.",
-      en: "Each answer touches two of 12 legal work dimensions. You don't see them while choosing, so your answers stay natural.",
+      id: "Satu jawaban masuk ke dua dari 12 dimensi kerja hukum, misalnya analisis dan advokasi. Kamu tidak melihatnya saat memilih, supaya jawabanmu tetap alami.",
+      en: "Each answer counts toward two of 12 legal work dimensions, such as analysis and advocacy. You don't see them while choosing, so your answers stay natural.",
     },
   },
   {
-    title: { id: "Jejak itu membentuk polamu", en: "The traces form your pattern" },
+    title: { id: "Hitungannya membentuk polamu", en: "The counts form your pattern" },
     body: {
       id: "Setelah 45 skenario, titik-titiknya tersambung menjadi satu bentuk: caramu cenderung bekerja.",
       en: "After 45 scenarios the points join into one shape: the way you tend to work.",
@@ -107,7 +107,7 @@ export function ScoringExplainerSection() {
           <div className="mx-auto grid w-full max-w-6xl items-center gap-4 lg:grid-cols-2 lg:gap-16 short:gap-2">
             <div className="flex flex-col gap-4 lg:gap-8">
               <h2 className="font-display text-display-md-mobile text-light-on-surface text-balance lg:text-display-md short:text-headline-lg-mobile">
-                {isId ? "Dari 45 jawaban ke satu pohon" : "From 45 answers to one tree"}
+                {isId ? "Cara 45 jawabanmu dicocokkan dengan profesi" : "How your 45 answers are matched to a profession"}
               </h2>
               {/* On phones only the current step shows; the grid keeps their heights equal */}
               <ol className="grid lg:gap-3">

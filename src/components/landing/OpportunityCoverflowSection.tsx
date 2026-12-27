@@ -177,7 +177,7 @@ function OpportunityCard({
             </a>
           ) : (
             <Link href={signUpHref} draggable={false} tabIndex={tabIndex} className={DAFTAR_CLASS}>
-              {locale === "id" ? "Daftar" : "Register"}
+              {locale === "id" ? "Masuk dulu" : "Sign in first"}
             </Link>
           )}
           <a
@@ -453,19 +453,11 @@ export function OpportunityCoverflowSection() {
     >
       <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 sm:px-6">
         <Reveal className="mx-auto flex max-w-2xl flex-col items-center gap-3 text-center">
-          <span className="font-mono text-label-lg tracking-wider text-light-primary uppercase">
-            {locale === "id" ? "Dari Refleksi ke Aksi Nyata" : "From Reflection to Action"}
-          </span>
           <h2 className="font-display text-display-md-mobile text-light-on-surface text-balance lg:text-display-md">
             {locale === "id"
-              ? "Temukan lomba yang terkurasi khusus denganmu!"
-              : "Find opportunities curated just for you!"}
+              ? "Lomba, sertifikasi, dan seminar hukum yang bisa kamu ikuti"
+              : "Law competitions, certifications, and seminars you can join"}
           </h2>
-          <p className="text-body-md text-light-on-surface-variant text-pretty">
-            {locale === "id"
-              ? "Kartu bergerak sendiri. Geser untuk menjelajahi pilihan Tunas, atau jeda lewat tombol di bawah."
-              : "The cards move on their own. Swipe to explore Tunas's picks, or pause them with the button below."}
-          </p>
           <div
             role="group"
             aria-label={locale === "id" ? "Filter jenis peluang" : "Filter opportunities"}
@@ -520,8 +512,8 @@ export function OpportunityCoverflowSection() {
             <div className="flex flex-col gap-1">
               <p className="text-title-md text-light-on-surface">
                 {locale === "id"
-                  ? "Dikurasi langsung oleh Tunas sesuai pohon kariermu"
-                  : "Curated by Tunas to match your career tree"}
+                  ? "Dipilih tim Legit, bisa disaring per bidang hukum"
+                  : "Picked by the Legit team, filterable by legal field"}
               </p>
               <p className="text-body-sm text-light-on-surface-variant text-pretty">
                 {locale === "id"

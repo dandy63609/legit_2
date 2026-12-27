@@ -15,9 +15,6 @@ const ARC_RADIUS_PX = 590;
 
 const treeImage = (id: string) => `/images/tree_${id}-wheel.webp`;
 
-/** "Mangrove Tree (Bakau)" is too long for the wheel; the heading above shows it in full. */
-const shortName = (name: string) => name.replace(/\s*\(.*\)$/, "");
-
 /** Design copy joined with the canonical tree profile (names, English labels). */
 const WHEEL_TREES = LANDING_TREES.map((copy) => ({
   copy,
@@ -106,24 +103,22 @@ export function CareerTreeWheelSection() {
     >
       <Reveal className="mx-auto flex max-w-5xl flex-col items-center gap-2 px-6 pb-4 text-center">
         <span className="font-mono text-label-lg tracking-wider text-light-primary uppercase">
-          {locale === "id" ? "Peta 16 Pohon Karier Hukum" : "16 Legal Career Trees"}
+          {locale === "id" ? "Tiap profesi punya pohonnya" : "Every profession has its tree"}
         </span>
         <h2 className="font-headline text-display-md-mobile text-light-on-surface text-balance lg:text-display-md">
           {locale === "id"
-            ? "Putar cakrawala di bawah untuk memilih pohonmu"
-            : "Spin the horizon wheel below to choose your tree"}
+            ? "Kenalan dengan 16 profesi hukum"
+            : "Meet the 16 legal professions"}
         </h2>
       </Reveal>
 
       <Reveal from="scale" className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-8 px-6 py-10 lg:grid-cols-12">
-        {/* Left: tree identity */}
+        {/* Left: profession first, its tree second */}
         <div className="flex flex-col gap-3 text-center lg:col-span-4 lg:text-left">
-          <h3 className="font-display text-display-lg-mobile text-light-on-surface lg:text-display-lg">
-            {tree.treeName[locale]}
-          </h3>
-          <p className="text-title-lg text-light-primary">
+          <h3 className="font-display text-display-md-mobile text-light-on-surface text-balance lg:text-display-md">
             {locale === "id" ? copy.role : tree.profession.en}
-          </p>
+          </h3>
+          <p className="text-title-lg text-light-primary">{tree.treeName[locale]}</p>
           <div className="flex flex-wrap items-center justify-center gap-2 pt-2 lg:justify-start">
             {copy.traits[locale].map((trait) => (
               <span
@@ -231,7 +226,7 @@ export function CareerTreeWheelSection() {
             <button
               type="button"
               onClick={() => stepWheel(-1)}
-              aria-label="Previous career tree"
+              aria-label={locale === "id" ? "Profesi sebelumnya" : "Previous profession"}
               className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-light-outline-variant bg-light-surface shadow-sm text-light-on-surface transition-[scale,background-color] duration-120 hover:bg-light-surface-container-low active:scale-[0.95]"
             >
               <Icon name="chevron_left" size={18} />
@@ -242,7 +237,7 @@ export function CareerTreeWheelSection() {
             <button
               type="button"
               onClick={() => stepWheel(1)}
-              aria-label="Next career tree"
+              aria-label={locale === "id" ? "Profesi berikutnya" : "Next profession"}
               className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-light-outline-variant bg-light-surface shadow-sm text-light-on-surface transition-[scale,background-color] duration-120 hover:bg-light-surface-container-low active:scale-[0.95]"
             >
               <Icon name="chevron_right" size={18} />
@@ -252,10 +247,10 @@ export function CareerTreeWheelSection() {
           {/* True Orbital Rotating Cakrawala Arc strictly framed inside the Semicircle with edge fade */}
           <div
             role="listbox"
-            aria-label="16 Pohon Karier Hukum"
+            aria-label={locale === "id" ? "16 profesi hukum" : "16 legal professions"}
             className="relative h-[96px] w-full max-w-[340px] overflow-hidden sm:max-w-[620px] [mask-image:linear-gradient(to_right,transparent_0%,black_18%,black_82%,transparent_100%)] [-webkit-mask-image:linear-gradient(to_right,transparent_0%,black_18%,black_82%,transparent_100%)]"
           >
-            {WHEEL_TREES.map(({ tree: item }, idx) => {
+            {WHEEL_TREES.map(({ copy: item }, idx) => {
               const offset = getCircularOffset(idx);
               const absOffset = Math.abs(offset);
               const isVisible = absOffset <= 3;
@@ -305,7 +300,7 @@ export function CareerTreeWheelSection() {
                   }`}
                 >
                   {isCenter ? <Icon name="park" size={15} /> : null}
-                  <span>{shortName(item.treeName[locale])}</span>
+                  <span>{item.wheelLabel[locale]}</span>
                 </button>
               );
             })}

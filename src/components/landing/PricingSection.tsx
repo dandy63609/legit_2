@@ -19,13 +19,13 @@ const PERIODS: { id: ProPlanId; label: BilingualText }[] = [
 const PRO_FEATURES = {
   id: [
     "Kurikulum 4 fase untuk profesi terdekatmu",
-    "Setiap langkah menghasilkan isi portofolio",
+    "Tiap langkah jadi satu karya untuk portofoliomu",
     `Chatbot Tunas, ${DAILY_QUESTION_LIMIT} pertanyaan per hari`,
     "Kurikulum tetap bisa dibaca setelah masa aktif habis",
   ],
   en: [
     "4-phase curriculum for your closest profession",
-    "Every step produces something for your portfolio",
+    "Every step becomes one piece for your portfolio",
     `Tunas chatbot, ${DAILY_QUESTION_LIMIT} questions a day`,
     "Your curriculum stays readable after your access ends",
   ],
@@ -51,12 +51,12 @@ export function PricingSection() {
       <div className="mx-auto flex max-w-5xl flex-col items-center gap-8 px-4 sm:px-6">
         <Reveal className="flex max-w-xl flex-col items-center gap-3 text-center">
           <h2 className="font-display text-display-lg-mobile text-light-on-surface text-balance lg:text-display-md">
-            {isId ? "Kenali dirimu gratis. Bayar kalau mau didampingi." : "Know yourself for free. Pay only for guidance."}
+            {isId ? "Tesnya gratis. Bayar kalau mau kurikulum dan chatbot." : "The test is free. Pay only for the curriculum and chatbot."}
           </h2>
           <p className="text-body-md text-light-on-surface-variant text-pretty">
             {isId
-              ? "Tes, laporan lengkap, dan direktori peluang tetap gratis. Pohon Pro menambah kurikulum dan chatbot."
-              : "The test, full report, and opportunity directory stay free. Pohon Pro adds a curriculum and chatbot."}
+              ? "Laporan lengkap dan direktori peluang juga gratis. Kurikulum dan chatbot ada di Pohon Pro."
+              : "The full report and opportunity directory are free too. The curriculum and chatbot come with Pohon Pro."}
           </p>
         </Reveal>
 

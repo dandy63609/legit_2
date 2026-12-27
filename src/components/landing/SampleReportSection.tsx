@@ -10,7 +10,7 @@ import { StartTestLink } from "@/components/landing/StartTestLink";
 import { Icon } from "@/components/ui/Icon";
 
 export function SampleReportSection() {
-  const { locale } = useApp();
+  const { locale, currentUser } = useApp();
   const isId = locale === "id";
   const tree = TREE_MAP[SAMPLE_RESULT.primaryTreeId];
 
@@ -83,6 +83,7 @@ export function SampleReportSection() {
             {isId
               ? "Sekitar 12 menit, dan bisa dilanjutkan kapan saja."
               : "About 12 minutes, and you can continue anytime."}
+            {!currentUser && (isId ? " Perlu akun gratis." : " Needs a free account.")}
           </p>
         </Reveal>
       </div>

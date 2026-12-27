@@ -59,24 +59,24 @@ const FAQ_ITEMS = [
       en: "How long does it take?",
     },
     a: {
-      id: "Rata-rata hanya sekitar 12 menit. Progresmu juga tersimpan otomatis sehingga kamu bisa melanjutkan kapan saja dari dashboard.",
-      en: "About 12 minutes on average. Your progress is saved automatically, so you can continue anytime from the dashboard.",
+      id: "Sekitar 12 menit. Progresmu tersimpan otomatis, jadi kamu bisa lanjut kapan saja dari dashboard.",
+      en: "About 12 minutes. Your progress is saved automatically, so you can continue anytime from the dashboard.",
     },
   },
   {
     q: {
-      id: "Apakah cocok untuk mahasiswa baru atau career shifter?",
-      en: "Is it suitable for new students or career shifters?",
+      id: "Apakah cocok untuk mahasiswa baru atau yang ingin pindah karier?",
+      en: "Is it suitable for new students or people changing careers?",
     },
     a: {
-      id: "Sangat cocok. Skenario dirancang dengan bahasa yang mudah dipahami oleh mahasiswa baru yang baru mengenal dunia hukum maupun lulusan yang ingin mengeksplorasi jalur karier baru.",
-      en: "Absolutely. The scenarios use plain language for students new to law as well as graduates exploring a new career path.",
+      id: "Cocok. Kamu tidak perlu hafal istilah hukum untuk menjawabnya. Kalau kamu sudah lulus, skenarionya tetap berlatar kampus, tapi hasilnya bisa membantumu menimbang jalur karier baru.",
+      en: "Yes. You don't need to know legal terms to answer. If you have already graduated, the scenarios are still set on campus, but the result can help you weigh a new career path.",
     },
   },
 ];
 
 export function FaqSection() {
-  const { locale } = useApp();
+  const { locale, currentUser } = useApp();
   const isId = locale === "id";
   const [openIdx, setOpenIdx] = useState<number | null>(0);
 
@@ -94,13 +94,13 @@ export function FaqSection() {
             </span>
             <h2 className="font-display text-display-lg-mobile text-light-on-surface text-balance lg:text-display-md">
               {isId
-                ? "Jawaban jelas untuk perjalanan hukummu"
-                : "Clear answers for your legal journey"}
+                ? "Yang perlu kamu tahu sebelum mulai"
+                : "What to know before you start"}
             </h2>
             <p className="text-body-md text-light-on-surface-variant text-pretty">
               {isId
-                ? "Penjelasan singkat soal cara kerja 45 skenario, akurasi pemetaan 16 profesi, dan akses gratis Legit."
-                : "A short guide to the 45 scenarios, how the 16 professions are matched, and free access to Legit."}
+                ? "Cara kerja tesnya, waktu yang dibutuhkan, dan apa saja yang gratis."
+                : "How the test works, how long it takes, and what is free."}
             </p>
           </div>
 
@@ -113,6 +113,7 @@ export function FaqSection() {
                 {isId
                   ? "Cara paling cepat untuk tahu adalah mencobanya. Sekitar 12 menit, dan progresmu tersimpan."
                   : "The quickest way to find out is to try it. About 12 minutes, and your progress is saved."}
+                {!currentUser && (isId ? " Perlu akun gratis." : " Needs a free account.")}
               </p>
             </div>
             <StartTestLink>

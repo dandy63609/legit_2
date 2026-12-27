@@ -14,7 +14,6 @@ import type {
 
 export interface LandingPreviewOption {
   letter: ChoiceLetter;
-  title: BilingualText;
   text: BilingualText;
   /** Used only to score the preview. Never show these to students (RULE-6). */
   dims: readonly DimensionCode[];
@@ -34,37 +33,33 @@ export const LANDING_PREVIEW_EVENTS: readonly LandingPreviewEvent[] = [
     options: [
       {
         letter: "A",
-        title: { id: "Riset Argumen", en: "Argument Research" },
         text: {
-          id: "Membaca putusan terkait dan merangkum logika hukumnya untuk tim.",
-          en: "Read related rulings and summarise their legal logic for the team.",
+          id: "Membaca putusan pengadilan yang terkait, lalu merangkum alasan hakimnya untuk tim.",
+          en: "Read related court rulings, then summarise the judges' reasoning for the team.",
         },
         dims: ["ANL", "DOK"],
       },
       {
         letter: "B",
-        title: { id: "Pembicara Utama", en: "Lead Speaker" },
         text: {
-          id: "Menyampaikan pembelaan lisan dan menjawab interupsi dewan juri.",
-          en: "Deliver the oral defense and answer questions from the judges.",
+          id: "Menyampaikan argumen di depan juri dan menjawab pertanyaan mereka.",
+          en: "Present the argument to the judges and answer their questions.",
         },
         dims: ["ADV", "KON"],
       },
       {
         letter: "C",
-        title: { id: "Telaah Kontrak", en: "Contract Review" },
         text: {
-          id: "Memeriksa konsistensi istilah dan dampak bisnis di setiap pasal.",
-          en: "Check consistent terms and the business impact of each clause.",
+          id: "Memeriksa tiap pasal: istilahnya konsisten atau tidak, dan apa dampaknya ke bisnis.",
+          en: "Check every clause: are the terms consistent, and how do they affect business?",
         },
         dims: ["BIS", "DOK"],
       },
       {
         letter: "D",
-        title: { id: "Keadilan Sosial", en: "Social Justice" },
         text: {
-          id: "Menelusuri bagaimana aturan berdampak pada warga yang terdampak.",
-          en: "Explore how the rules affect the people they touch.",
+          id: "Mencari tahu siapa warga yang dirugikan aturan itu, lalu membawa cerita mereka ke debat.",
+          en: "Find out who is hurt by the rule, then bring their stories into the debate.",
         },
         dims: ["SOS", "ADV"],
       },
@@ -78,36 +73,32 @@ export const LANDING_PREVIEW_EVENTS: readonly LandingPreviewEvent[] = [
     options: [
       {
         letter: "A",
-        title: { id: "Matriks Pasal", en: "Article Matrix" },
         text: {
-          id: "Menyusun tabel perbandingan doktrin dan yurisprudensi terbaru.",
-          en: "Build a comparison table of doctrine and recent case law.",
+          id: "Menyusun tabel yang membandingkan pendapat ahli dan putusan terbaru.",
+          en: "Build a table comparing expert opinions and recent rulings.",
         },
         dims: ["ANL", "IMP"],
       },
       {
         letter: "B",
-        title: { id: "Strategi Sidang", en: "Trial Strategy" },
         text: {
-          id: "Memetakan celah pembuktian dan langkah negosiasi kedua pihak.",
-          en: "Map evidence gaps and negotiation moves for both sides.",
+          id: "Memetakan bukti yang masih lemah dan peluang negosiasi kedua pihak.",
+          en: "Map the weak evidence and where both sides could negotiate.",
         },
         dims: ["KON", "INV"],
       },
       {
         letter: "C",
-        title: { id: "Risiko Bisnis", en: "Business Risk" },
         text: {
-          id: "Menerjemahkan risiko hukum ke angka dan keputusan manajemen.",
-          en: "Translate legal risk into numbers and management decisions.",
+          id: "Menghitung risikonya dalam angka supaya perusahaan bisa mengambil keputusan.",
+          en: "Put the risk into numbers so a company can make a decision.",
         },
         dims: ["BIS", "ANG"],
       },
       {
         letter: "D",
-        title: { id: "Suara Warga", en: "Community Voices" },
         text: {
-          id: "Menghadirkan cerita nyata dari masyarakat pencari keadilan.",
+          id: "Menghadirkan cerita nyata dari warga yang sedang mencari keadilan.",
           en: "Bring in real stories from people seeking justice.",
         },
         dims: ["SOS", "KON"],
@@ -122,37 +113,33 @@ export const LANDING_PREVIEW_EVENTS: readonly LandingPreviewEvent[] = [
     options: [
       {
         letter: "A",
-        title: { id: "Jurnal Hukum", en: "Law Journal" },
         text: {
-          id: "Menulis artikel ilmiah hukum dengan sitasi putusan lengkap.",
-          en: "Write a scholarly legal article with full case citations.",
+          id: "Jurnal hukum: menulis artikel ilmiah dengan rujukan putusan yang lengkap.",
+          en: "Law journal: write a scholarly article with full case citations.",
         },
         dims: ["ANL", "GLO"],
       },
       {
         letter: "B",
-        title: { id: "Peradilan Semu", en: "Moot Court" },
         text: {
-          id: "Berlatih menyusun surat tuntutan, pledoi, dan pemeriksaan saksi.",
-          en: "Practise indictments, closing defenses, and witness examination.",
+          id: "Peradilan semu: berlatih menuntut, membela, dan memeriksa saksi di sidang.",
+          en: "Moot court: practise prosecuting, defending, and questioning witnesses.",
         },
         dims: ["ADV", "KON"],
       },
       {
         letter: "C",
-        title: { id: "Klinik Korporat", en: "Corporate Clinic" },
         text: {
-          id: "Mempelajari transaksi akuisisi, HKI, dan kepatuhan korporat.",
-          en: "Study acquisitions, IP, and corporate compliance.",
+          id: "Klinik korporat: mempelajari akuisisi, kekayaan intelektual, dan kepatuhan perusahaan.",
+          en: "Corporate clinic: study acquisitions, intellectual property, and company compliance.",
         },
         dims: ["BIS", "GLO"],
       },
       {
         letter: "D",
-        title: { id: "Bantuan Hukum", en: "Legal Aid" },
         text: {
-          id: "Mendampingi konsultasi hukum gratis bagi warga sekitar kampus.",
-          en: "Assist with free legal consultations for residents near campus.",
+          id: "Bantuan hukum: mendampingi konsultasi gratis untuk warga sekitar kampus.",
+          en: "Legal aid: assist with free consultations for residents near campus.",
         },
         dims: ["SOS", "ADV"],
       },
@@ -164,6 +151,9 @@ export interface LandingTree {
   id: TreeId;
   /** Indonesian profession label; English comes from CAREER_TREES. */
   role: string;
+  /** Short profession name, so neighbours on the wheel never overlap. */
+  wheelLabel: BilingualText;
+  /** What someone in this job does, in one plain sentence. */
   summary: BilingualText;
   detail: BilingualText;
   traits: BilingualList;
@@ -174,7 +164,8 @@ export const LANDING_TREES: readonly LandingTree[] = [
   {
     id: "jati",
     role: "Advokat Litigasi",
-    summary: { id: "Persuasi ruang sidang, strategi pembuktian, dan pembelaan klien.", en: "Courtroom persuasion, evidence strategy, and client defense." },
+    wheelLabel: { id: "Advokat", en: "Advocate" },
+    summary: { id: "Kamu menyusun bukti, lalu membela klien di depan hakim.", en: "You build the evidence, then defend your client before a judge." },
     detail: {
       id: "Seperti pohon jati yang berakar kuat dan kokoh menghadapi badai, Advokat Litigasi berdiri tegak membela hak klien di ruang sidang melalui riset pembuktian dan argumen lisan yang tajam.",
       en: "Like a teak tree, deep-rooted and steady through storms, a litigation advocate stands firm for clients in court through evidence research and sharp oral argument.",
@@ -184,7 +175,8 @@ export const LANDING_TREES: readonly LandingTree[] = [
   {
     id: "bakau",
     role: "Pegiat LBH / NGO",
-    summary: { id: "Advokasi hak publik, pendampingan warga, dan keadilan sosial.", en: "Public rights advocacy, community support, and social justice." },
+    wheelLabel: { id: "LBH / NGO", en: "Legal Aid / NGO" },
+    summary: { id: "Kamu mendampingi warga yang haknya dilanggar dan memperjuangkannya sampai ke pengadilan.", en: "You stand with people whose rights were violated and take their fight to court." },
     detail: {
       id: "Akar bakau yang menjaga pesisir dari abrasi mencerminkan peran Pegiat LBH dan NGO yang melindungi masyarakat rentan, mengawal hak asasi, dan memperjuangkan keadilan struktural.",
       en: "Mangrove roots protect the coast from erosion, much as legal aid and NGO advocates protect vulnerable communities, uphold human rights, and push for structural justice.",
@@ -194,7 +186,8 @@ export const LANDING_TREES: readonly LandingTree[] = [
   {
     id: "ketapang",
     role: "Mediator / Arbiter",
-    summary: { id: "Penyelesaian sengketa netral melalui dialog dan kompromi.", en: "Neutral dispute resolution through dialogue and compromise." },
+    wheelLabel: { id: "Mediator", en: "Mediator" },
+    summary: { id: "Kamu jadi pihak netral yang membantu dua pihak bersengketa menemukan jalan keluar.", en: "You are the neutral party who helps two sides in a dispute find a way out." },
     detail: {
       id: "Bertajuk teduh dan simetris, Pohon Ketapang melambangkan Mediator dan Arbiter yang menghadirkan ruang netral untuk mempertemukan dua pihak bersengketa menuju kesepakatan damai.",
       en: "With its shady, symmetrical crown, the ketapang represents mediators and arbiters who create neutral ground where two disputing parties can reach a peaceful agreement.",
@@ -204,7 +197,8 @@ export const LANDING_TREES: readonly LandingTree[] = [
   {
     id: "mahoni",
     role: "Konsultan Hukum Korporat",
-    summary: { id: "Transaksi perusahaan, merger, akuisisi, dan tata kelola bisnis.", en: "Corporate transactions, mergers, acquisitions, and governance." },
+    wheelLabel: { id: "Korporat", en: "Corporate" },
+    summary: { id: "Kamu merancang perjanjian saat perusahaan bergabung, dibeli, atau menerima investasi.", en: "You draft the agreements when companies merge, get acquired, or take investment." },
     detail: {
       id: "Kayu mahoni bernilai tinggi karena strukturnya yang rapat dan presisi—sama seperti Konsultan Korporat yang merancang perjanjian M&A, investasi, dan uji tuntas perusahaan.",
       en: "Mahogany is prized for its dense, precise grain, just like the corporate counsel who structures M&A agreements, investments, and company due diligence.",
@@ -214,7 +208,8 @@ export const LANDING_TREES: readonly LandingTree[] = [
   {
     id: "mangga",
     role: "In-House Counsel",
-    summary: { id: "Penasihat hukum internal yang menjaga operasional bisnis sehari-hari.", en: "In-house legal advice that keeps daily business running." },
+    wheelLabel: { id: "In-House", en: "In-House" },
+    summary: { id: "Kamu jadi penasihat hukum di dalam satu perusahaan dan memeriksa kontraknya sehari-hari.", en: "You advise one company from the inside and review its everyday contracts." },
     detail: {
       id: "Dekat dengan keseharian dan memberi hasil nyata bagi ekosistemnya, In-House Counsel menjadi mitra strategis manajemen dalam meninjau kontrak harian dan memitigasi risiko bisnis.",
       en: "Close to everyday life and generous with results, in-house counsel are management's strategic partners in reviewing daily contracts and reducing business risk.",
@@ -224,7 +219,8 @@ export const LANDING_TREES: readonly LandingTree[] = [
   {
     id: "gaharu",
     role: "Kurator & Kepailitan",
-    summary: { id: "Pemberesan aset, PKPU, dan restrukturisasi utang usaha.", en: "Asset settlement, debt moratoriums, and business restructuring." },
+    wheelLabel: { id: "Kurator", en: "Insolvency" },
+    summary: { id: "Kamu membereskan aset dan utang perusahaan yang kesulitan membayar.", en: "You sort out the assets and debts of companies that can't pay." },
     detail: {
       id: "Bernilai tinggi justru saat menghadapi tekanan, Kurator dan Pengurus PKPU menata ulang kewajiban perusahaan yang kesulitan finansial agar hak kreditur dan debitur terselesaikan adil.",
       en: "Most valuable under pressure, insolvency practitioners reorganise the obligations of distressed companies so creditors and debtors reach a fair settlement.",
@@ -234,7 +230,8 @@ export const LANDING_TREES: readonly LandingTree[] = [
   {
     id: "flamboyan",
     role: "Konsultan HKI & Teknologi",
-    summary: { id: "Merek, paten, hak cipta, serta regulasi inovasi digital.", en: "Trademarks, patents, copyright, and digital innovation rules." },
+    wheelLabel: { id: "HKI & Teknologi", en: "IP & Tech" },
+    summary: { id: "Kamu melindungi merek, paten, hak cipta, dan data digital.", en: "You protect trademarks, patents, copyright, and digital data." },
     detail: {
       id: "Mekar mencolok dan penuh daya cipta, Pohon Flamboyan menggambarkan Konsultan HKI & Teknologi yang melindungi karya kreatif, paten teknologi, serta kepatuhan data digital.",
       en: "Vivid and creative in bloom, the flamboyant reflects IP and technology consultants who protect creative works, technology patents, and digital data compliance.",
@@ -244,7 +241,8 @@ export const LANDING_TREES: readonly LandingTree[] = [
   {
     id: "karet",
     role: "Konsultan & Kuasa Pajak",
-    summary: { id: "Kepatuhan fiskal, sengketa pajak, dan struktur keuangan.", en: "Fiscal compliance, tax disputes, and financial structure." },
+    wheelLabel: { id: "Pajak", en: "Tax" },
+    summary: { id: "Kamu membantu klien patuh pajak dan membelanya saat ada sengketa pajak.", en: "You help clients follow tax rules and defend them in tax disputes." },
     detail: {
       id: "Lentur namun terukur dalam setiap aliran getahnya, Konsultan Pajak memadukan ketelitian regulasi fiskal dan strategi pembelaan di Pengadilan Pajak.",
       en: "Flexible yet measured like its flowing latex, the tax consultant combines precision in fiscal rules with defense strategy in the Tax Court.",
@@ -254,7 +252,8 @@ export const LANDING_TREES: readonly LandingTree[] = [
   {
     id: "cemara",
     role: "Notaris / PPAT",
-    summary: { id: "Akta autentik, pertanahan, dan ketelitian dokumen hukum.", en: "Authentic deeds, land law, and precise legal documents." },
+    wheelLabel: { id: "Notaris / PPAT", en: "Notary" },
+    summary: { id: "Kamu membuat akta resmi, dari urusan tanah sampai pendirian perusahaan.", en: "You prepare official deeds, from land matters to setting up a company." },
     detail: {
       id: "Tegak, rapi, dan tahan terpaan angin, Notaris & PPAT menjaga kepastian hukum masyarakat lewat pembuatan akta autentik, perjanjian pertanahan, dan pendirian badan usaha.",
       en: "Upright, orderly, and wind-resistant, notaries and land deed officials safeguard legal certainty through authentic deeds, land agreements, and company formation.",
@@ -264,7 +263,8 @@ export const LANDING_TREES: readonly LandingTree[] = [
   {
     id: "pinus",
     role: "Legal Drafter",
-    summary: { id: "Perancangan peraturan perundang-undangan yang sistematis.", en: "Systematic drafting of laws and regulations." },
+    wheelLabel: { id: "Legal Drafter", en: "Legal Drafter" },
+    summary: { id: "Kamu merancang bunyi pasal supaya aturannya jelas dan tidak multitafsir.", en: "You word laws and regulations so they are clear and can't be misread." },
     detail: {
       id: "Tersusun bertingkat dan konsisten, Legal Drafter merumuskan naskah akademik serta pasal peraturan agar jelas, harmonis, dan bebas multitafsir.",
       en: "Layered and consistent, the legal drafter shapes academic papers and regulatory articles so they are clear, harmonised, and free of ambiguity.",
@@ -274,7 +274,8 @@ export const LANDING_TREES: readonly LandingTree[] = [
   {
     id: "cendana",
     role: "Compliance & Perbankan",
-    summary: { id: "Kepatuhan regulasi keuangan, anti-pencucian uang, dan audit.", en: "Financial regulation, anti-money laundering, and audit." },
+    wheelLabel: { id: "Compliance", en: "Compliance" },
+    summary: { id: "Kamu menjaga bank dan lembaga keuangan tetap patuh aturan dan mencegah pencucian uang.", en: "You keep banks and financial firms within the rules and prevent money laundering." },
     detail: {
       id: "Harumnya terjaga karena kemurniannya; demikian pula Spesialis Compliance menjaga integritas lembaga keuangan dari risiko pelanggaran regulasi dan pencucian uang.",
       en: "Its fragrance lasts because it is pure; likewise, compliance specialists protect financial institutions from regulatory breaches and money laundering.",
@@ -284,7 +285,8 @@ export const LANDING_TREES: readonly LandingTree[] = [
   {
     id: "ulin",
     role: "Jaksa",
-    summary: { id: "Penuntutan pidana, penyidikan berkas, dan penegakan hukum.", en: "Criminal prosecution, case file review, and law enforcement." },
+    wheelLabel: { id: "Jaksa", en: "Prosecutor" },
+    summary: { id: "Kamu mewakili negara: meneliti berkas perkara, menyusun dakwaan, dan menuntut di sidang.", en: "You represent the state: examine case files, draft indictments, and prosecute in court." },
     detail: {
       id: "Dikenal sebagai kayu besi Kalimantan yang tak mudah lapuk, Jaksa mewakili negara dalam meneliti berkas perkara, menyusun dakwaan, dan menegakkan keadilan pidana.",
       en: "Known as Borneo ironwood that rarely decays, prosecutors represent the state in examining case files, drafting indictments, and upholding criminal justice.",
@@ -294,7 +296,8 @@ export const LANDING_TREES: readonly LandingTree[] = [
   {
     id: "trembesi",
     role: "Hakim",
-    summary: { id: "Penilaian imparsial atas fakta sidang untuk memutus perkara.", en: "Impartial judgment of trial facts to decide cases." },
+    wheelLabel: { id: "Hakim", en: "Judge" },
+    summary: { id: "Kamu menimbang fakta sidang tanpa memihak, lalu memutus perkara.", en: "You weigh the facts of a trial without taking sides, then decide the case." },
     detail: {
       id: "Kanopinya yang lebar menaungi semua tanpa pilih kasih, mencerminkan Hakim yang menimbang fakta persidangan secara objektif demi menjatuhkan putusan yang adil.",
       en: "Its wide canopy shelters everyone equally, reflecting judges who weigh the facts of a trial objectively to reach a fair verdict.",
@@ -304,7 +307,8 @@ export const LANDING_TREES: readonly LandingTree[] = [
   {
     id: "kayu_manis",
     role: "Penyidik (Polri / KPK)",
-    summary: { id: "Investigasi fakta, pengumpulan alat bukti, dan penelusuran kasus.", en: "Fact investigation, evidence gathering, and case tracing." },
+    wheelLabel: { id: "Penyidik", en: "Investigator" },
+    summary: { id: "Kamu menelusuri fakta, memeriksa saksi, dan mengumpulkan bukti sampai kasusnya terang.", en: "You trace facts, question witnesses, and gather evidence until the case is clear." },
     detail: {
       id: "Aromanya tersingkap lapisan demi lapisan kulit kayu—seperti Penyidik yang menelusuri jejak fakta, memeriksa saksi, dan merangkai alat bukti hingga perkara terang.",
       en: "Its aroma is revealed layer by layer, like investigators who trace facts, question witnesses, and piece evidence together until a case is clear.",
@@ -314,7 +318,8 @@ export const LANDING_TREES: readonly LandingTree[] = [
   {
     id: "kenari",
     role: "Akademisi & Peneliti",
-    summary: { id: "Riset doktrinal, publikasi ilmiah, dan pengajaran hukum.", en: "Doctrinal research, scholarly publishing, and legal teaching." },
+    wheelLabel: { id: "Akademisi", en: "Academic" },
+    summary: { id: "Kamu meneliti hukum, menulis publikasi ilmiah, dan mengajar.", en: "You research law, publish your findings, and teach." },
     detail: {
       id: "Buahnya terlindung cangkang keras yang kaya nutrisi; Akademisi & Peneliti menggali teori dan yurisprudensi secara mendalam untuk melahirkan pemikiran hukum baru.",
       en: "Its fruit is protected by a hard, nutrient-rich shell; academics and researchers dig deep into theory and case law to produce new legal thinking.",
@@ -324,7 +329,8 @@ export const LANDING_TREES: readonly LandingTree[] = [
   {
     id: "kelapa",
     role: "Diplomat / Hukum Internasional",
-    summary: { id: "Perjanjian lintas negara, diplomasi, dan hukum global.", en: "Cross-border treaties, diplomacy, and global law." },
+    wheelLabel: { id: "Diplomat", en: "Diplomat" },
+    summary: { id: "Kamu merundingkan perjanjian antarnegara dan bekerja di forum internasional.", en: "You negotiate treaties between countries and work in international forums." },
     detail: {
       id: "Tumbuh di tepi samudra dan terhubung ke berbagai pulau, Diplomat Hukum Internasional menjembatani perjanjian bilateral, arbitrase lintas batas, dan forum global.",
       en: "Growing by the ocean and linked to many islands, international law diplomats bridge bilateral treaties, cross-border arbitration, and global forums.",

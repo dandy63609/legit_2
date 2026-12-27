@@ -85,8 +85,8 @@ export function JourneySection() {
               <div className="flex flex-col gap-2 lg:gap-4">
                 <h2 className="font-display text-display-md-mobile text-balance lg:text-display-md short:text-headline-lg-mobile">
                   {isId
-                    ? "Tiga musim kuliah, satu pohon yang tumbuh"
-                    : "Three seasons of campus life, one growing tree"}
+                    ? "45 skenario, dari hari pertama kuliah sampai tawaran kerja"
+                    : "45 scenarios, from your first day to a job offer"}
                 </h2>
                 {/* All three captions share one cell, so the height never changes */}
                 <div className="grid">
