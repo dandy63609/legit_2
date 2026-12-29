@@ -6,7 +6,7 @@ import { useApp } from "@/context/AppContext";
 import { Icon } from "@/components/ui/Icon";
 
 const LINKS = [
-  { href: "/#perjalanan", id: "Cara kerja", en: "How it works" },
+  { href: "/#contoh-hasil", id: "Cara kerja", en: "How it works" },
   { href: "/#profesi", id: "Profesi", en: "Professions" },
   { href: "/#peluang", id: "Peluang", en: "Opportunities" },
   { href: "/#paket", id: "Harga", en: "Pricing" },

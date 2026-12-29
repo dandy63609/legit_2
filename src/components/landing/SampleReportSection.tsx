@@ -23,13 +23,13 @@ export function SampleReportSection() {
         <Reveal className="flex max-w-2xl flex-col gap-3">
           <h2 className="font-display text-display-lg-mobile text-light-on-surface text-balance lg:text-display-md">
             {isId
-              ? "Hasilnya menjelaskan kenapa profesi itu dekat denganmu"
-              : "Your result explains why a profession is close to you"}
+              ? "Hasilnya seperti ini"
+              : "Your result looks like this"}
           </h2>
           <p className="text-body-md text-light-on-surface-variant text-pretty">
             {isId
-              ? "Contoh laporan dari satu set jawaban uji. Ini alat refleksi minat, bukan diagnosis atau jaminan karier."
-              : "A sample report from one set of test answers. It's a reflection tool, not a diagnosis or a career guarantee."}
+              ? "Contoh dari jawaban uji. Ini alat refleksi minat, bukan diagnosis atau jaminan karier."
+              : "A sample from test answers. It's a reflection tool, not a diagnosis or a career guarantee."}
           </p>
         </Reveal>
 
@@ -77,7 +77,7 @@ export function SampleReportSection() {
 
         <Reveal className="flex flex-col items-center gap-3 text-center">
           <StartTestLink className="px-8 py-3.5">
-            {isId ? "Mulai 45 skenario, gratis" : "Start the 45 scenarios, free"}
+            {isId ? "Mulai tes lengkap, gratis" : "Start the full test, free"}
           </StartTestLink>
           <p className="text-body-sm text-light-on-surface-variant">
             {isId

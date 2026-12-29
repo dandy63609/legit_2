@@ -455,8 +455,8 @@ export function OpportunityCoverflowSection() {
         <Reveal className="mx-auto flex max-w-2xl flex-col items-center gap-3 text-center">
           <h2 className="font-display text-display-md-mobile text-light-on-surface text-balance lg:text-display-md">
             {locale === "id"
-              ? "Lomba, sertifikasi, dan seminar hukum yang bisa kamu ikuti"
-              : "Law competitions, certifications, and seminars you can join"}
+              ? "Sudah tahu arahmu? Cari pengalamannya."
+              : "Know your direction? Get the experience."}
           </h2>
           <div
             role="group"
@@ -512,8 +512,8 @@ export function OpportunityCoverflowSection() {
             <div className="flex flex-col gap-1">
               <p className="text-title-md text-light-on-surface">
                 {locale === "id"
-                  ? "Dipilih tim Legit, bisa disaring per bidang hukum"
-                  : "Picked by the Legit team, filterable by legal field"}
+                  ? "Lomba, sertifikasi, dan seminar hukum pilihan tim Legit"
+                  : "Law competitions, certifications, and seminars picked by the Legit team"}
               </p>
               <p className="text-body-sm text-light-on-surface-variant text-pretty">
                 {locale === "id"

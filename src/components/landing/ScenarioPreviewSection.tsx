@@ -219,12 +219,12 @@ export function ScenarioPreviewSection() {
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <Reveal className="mx-auto mb-12 flex max-w-2xl flex-col gap-3 text-center">
           <h2 className="font-display text-display-md-mobile text-light-on-surface text-balance lg:text-display-md">
-            {isId ? "Coba 3 skenario dulu, tanpa daftar" : "Try 3 scenarios first, no sign-up"}
+            {isId ? "Kamu pilih yang mana?" : "Which one would you pick?"}
           </h2>
           <p className="text-body-md text-light-on-surface-variant text-pretty">
             {isId
-              ? "Pilih yang paling mirip denganmu, tidak ada jawaban salah. Arah awalmu langsung terlihat di akhir."
-              : "Pick what feels most like you; there are no wrong answers. You'll see your early direction right after."}
+              ? "Tidak ada jawaban salah."
+              : "There are no wrong answers."}
           </p>
         </Reveal>
 
@@ -331,8 +331,8 @@ export function ScenarioPreviewSection() {
                       </p>
                       <p className="text-body-sm text-light-on-surface-variant">
                         {isId
-                          ? "Tes lengkap membandingkan 45 jawabanmu dengan 16 profesi dan menunjukkan seberapa dekat masing-masing."
-                          : "The full test compares all 45 answers with 16 professions and shows how close each one is."}
+                          ? "Itu baru 3 dari 45 skenario."
+                          : "That was only 3 of 45 scenarios."}
                         {!currentUser && (isId ? " Perlu akun gratis." : " Needs a free account.")}
                       </p>
                     </div>
@@ -346,7 +346,7 @@ export function ScenarioPreviewSection() {
                         {isId ? "Ulangi" : "Start Over"}
                       </button>
                       <StartTestLink lit className="max-sm:order-first max-sm:w-full">
-                        {isId ? "Lanjut 45 skenario, gratis" : "Continue to all 45, free"}
+                        {isId ? "Mulai tes lengkap, gratis" : "Start the full test, free"}
                       </StartTestLink>
                     </div>
                   </>

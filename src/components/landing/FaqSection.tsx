@@ -9,69 +9,37 @@ import { Icon } from "@/components/ui/Icon";
 
 const FAQ_ITEMS = [
   {
-    q: {
-      id: "Bagaimana cara kerja Pohon Karier Hukum di Legit?",
-      en: "How does the Legal Career Tree work at Legit?",
-    },
+    q: { id: "Bagaimana cara kerjanya?", en: "How does it work?" },
     a: {
-      id: "Kamu akan menjawab 45 skenario kampus realistis bersama Tunas. Dari setiap pilihan, sistem memetakan kecenderunganmu pada 12 dimensi kerja hukum dan mencocokkannya dengan 16 profesi hukum di Indonesia.",
-      en: "You answer 45 realistic campus scenarios with Tunas. Each choice maps your tendencies across 12 legal work dimensions and matches them with 16 legal professions in Indonesia.",
+      id: "Kamu menjawab 45 skenario kampus. Jawabanmu membentuk pola kerja, lalu polamu dibandingkan dengan 16 profesi hukum.",
+      en: "You answer 45 campus scenarios. Your answers form a work pattern, which is compared with 16 legal professions.",
     },
   },
   {
-    q: {
-      id: "Apakah tes ini gratis untuk mahasiswa hukum?",
-      en: "Is it free for law students?",
-    },
+    q: { id: "Apa yang gratis?", en: "What is free?" },
     a: {
-      id: "Ya. Seluruh 45 skenario, laporan pohon profesi, dan direktori lomba maupun sertifikasi gratis. Yang berbayar hanya Pohon Pro, yaitu kurikulum pribadi dan chatbot Tunas, dan itu pilihanmu.",
-      en: "Yes. All 45 scenarios, your career tree report, and the directory of competitions and certifications are free. Only Pohon Pro, the personal curriculum and Tunas chatbot, is paid, and it's optional.",
+      id: "Tes, laporan, dan direktori peluang. Yang berbayar hanya Pohon Pro, dan itu pilihanmu.",
+      en: "The test, the report, and the opportunity directory. Only Pohon Pro is paid, and it's optional.",
     },
   },
   {
-    q: {
-      id: "Bagaimana cara membayar Pohon Pro?",
-      en: "How do I pay for Pohon Pro?",
+    q: { id: "Cocok untuk mahasiswa baru?", en: "Does it suit new students?" },
+    a: {
+      id: "Cocok. Kamu tidak perlu hafal istilah hukum.",
+      en: "Yes. You don't need to know legal terms.",
     },
+  },
+  {
+    q: { id: "Bagaimana cara bayar Pohon Pro?", en: "How do I pay for Pohon Pro?" },
     a: PRO_OPEN
       ? {
-          id: "Kamu membayar sekali untuk 1 atau 12 bulan lewat Midtrans, misalnya dengan QRIS, GoPay, atau transfer bank. Tidak ada perpanjangan otomatis. Kurikulum yang sudah dibuat tetap bisa kamu baca setelah masa aktif habis.",
-          en: "You pay once for 1 or 12 months through Midtrans, for example with QRIS, GoPay, or a bank transfer. Nothing renews automatically. You can still read your curriculum after your access ends.",
+          id: "Bayar sekali untuk 1 atau 12 bulan lewat Midtrans, misalnya dengan QRIS, GoPay, atau transfer bank. Tidak ada perpanjangan otomatis.",
+          en: "Pay once for 1 or 12 months through Midtrans, for example with QRIS, GoPay, or a bank transfer. Nothing renews automatically.",
         }
       : {
-          id: "Pohon Pro segera hadir, jadi belum bisa dibayar sekarang. Nanti kamu membayar sekali untuk 1 atau 12 bulan, tanpa perpanjangan otomatis.",
-          en: "Pohon Pro is coming soon, so you can't pay for it yet. You will pay once for 1 or 12 months, with no automatic renewal.",
+          id: "Sekarang belum bisa. Nanti kamu bayar sekali untuk 1 atau 12 bulan.",
+          en: "You can't yet. Later you'll pay once for 1 or 12 months.",
         },
-  },
-  {
-    q: {
-      id: "Apakah hasilnya merupakan diagnosis psikologis resmi?",
-      en: "Is the result an official psychological diagnosis?",
-    },
-    a: {
-      id: "Bukan. Profil 16 profesi di Legit disusun dari literatur karier hukum sebagai alat refleksi minat mahasiswa, bukan diagnosis psikologis klinis atau sertifikasi profesi resmi.",
-      en: "No. Legit's 16 profession profiles are based on legal career literature as a reflection tool for students, not a clinical diagnosis or official professional certification.",
-    },
-  },
-  {
-    q: {
-      id: "Berapa lama waktu yang dibutuhkan untuk selesai?",
-      en: "How long does it take?",
-    },
-    a: {
-      id: "Sekitar 12 menit. Progresmu tersimpan otomatis, jadi kamu bisa lanjut kapan saja dari dashboard.",
-      en: "About 12 minutes. Your progress is saved automatically, so you can continue anytime from the dashboard.",
-    },
-  },
-  {
-    q: {
-      id: "Apakah cocok untuk mahasiswa baru atau yang ingin pindah karier?",
-      en: "Is it suitable for new students or people changing careers?",
-    },
-    a: {
-      id: "Cocok. Kamu tidak perlu hafal istilah hukum untuk menjawabnya. Kalau kamu sudah lulus, skenarionya tetap berlatar kampus, tapi hasilnya bisa membantumu menimbang jalur karier baru.",
-      en: "Yes. You don't need to know legal terms to answer. If you have already graduated, the scenarios are still set on campus, but the result can help you weigh a new career path.",
-    },
   },
 ];
 
@@ -117,7 +85,7 @@ export function FaqSection() {
               </p>
             </div>
             <StartTestLink>
-              {isId ? "Mulai 45 skenario, gratis" : "Start the 45 scenarios, free"}
+              {isId ? "Mulai tes lengkap, gratis" : "Start the full test, free"}
             </StartTestLink>
           </div>
         </Reveal>

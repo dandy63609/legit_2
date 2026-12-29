@@ -51,12 +51,12 @@ export function PricingSection() {
       <div className="mx-auto flex max-w-5xl flex-col items-center gap-8 px-4 sm:px-6">
         <Reveal className="flex max-w-xl flex-col items-center gap-3 text-center">
           <h2 className="font-display text-display-lg-mobile text-light-on-surface text-balance lg:text-display-md">
-            {isId ? "Tesnya gratis. Bayar kalau mau kurikulum dan chatbot." : "The test is free. Pay only for the curriculum and chatbot."}
+            {isId ? "Yang kamu dapat di Legit" : "What you get with Legit"}
           </h2>
           <p className="text-body-md text-light-on-surface-variant text-pretty">
             {isId
-              ? "Laporan lengkap dan direktori peluang juga gratis. Kurikulum dan chatbot ada di Pohon Pro."
-              : "The full report and opportunity directory are free too. The curriculum and chatbot come with Pohon Pro."}
+              ? "Tes, laporan, dan direktori peluang gratis. Kurikulum dan chatbot ada di Pohon Pro."
+              : "The test, report, and opportunity directory are free. The curriculum and chatbot come with Pohon Pro."}
           </p>
         </Reveal>
 

@@ -6,8 +6,6 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { HeroSection } from "@/components/landing/HeroSection";
 import { ScenarioPreviewSection } from "@/components/landing/ScenarioPreviewSection";
-import { JourneySection } from "@/components/landing/JourneySection";
-import { ScoringExplainerSection } from "@/components/landing/ScoringExplainerSection";
 import { SampleReportSection } from "@/components/landing/SampleReportSection";
 import { CareerTreeWheelSection } from "@/components/landing/CareerTreeWheelSection";
 import { OpportunityCoverflowSection } from "@/components/landing/OpportunityCoverflowSection";
@@ -24,8 +22,6 @@ export default function LandingPage() {
         <main id="top" className="flex-1">
           <HeroSection />
           <ScenarioPreviewSection />
-          <JourneySection />
-          <ScoringExplainerSection />
           <SampleReportSection />
           <CareerTreeWheelSection />
           <OpportunityCoverflowSection />

@@ -27,39 +27,39 @@ export interface LandingPreviewEvent {
 export const LANDING_PREVIEW_EVENTS: readonly LandingPreviewEvent[] = [
   {
     prompt: {
-      id: "Kak Raka mengajakmu bergabung ke tim riset debat hukum tata negara minggu ini. Peran apa yang paling kamu nikmati?",
-      en: "Raka, a senior, invites you to join this week's constitutional law debate team. Which role would you enjoy most?",
+      id: "Kamu diajak masuk tim riset debat hukum tata negara. Peran apa yang paling kamu nikmati?",
+      en: "You're invited to join a constitutional law debate team. Which role would you enjoy most?",
     },
     options: [
       {
         letter: "A",
         text: {
-          id: "Membaca putusan pengadilan yang terkait, lalu merangkum alasan hakimnya untuk tim.",
-          en: "Read related court rulings, then summarise the judges' reasoning for the team.",
+          id: "Merangkum alasan hakim dari putusan",
+          en: "Summarise the judges' reasoning from rulings",
         },
         dims: ["ANL", "DOK"],
       },
       {
         letter: "B",
         text: {
-          id: "Menyampaikan argumen di depan juri dan menjawab pertanyaan mereka.",
-          en: "Present the argument to the judges and answer their questions.",
+          id: "Beradu argumen di depan juri",
+          en: "Argue the case before the judges",
         },
         dims: ["ADV", "KON"],
       },
       {
         letter: "C",
         text: {
-          id: "Memeriksa tiap pasal: istilahnya konsisten atau tidak, dan apa dampaknya ke bisnis.",
-          en: "Check every clause: are the terms consistent, and how do they affect business?",
+          id: "Memeriksa pasal dan dampaknya ke bisnis",
+          en: "Check the clauses and their business impact",
         },
         dims: ["BIS", "DOK"],
       },
       {
         letter: "D",
         text: {
-          id: "Mencari tahu siapa warga yang dirugikan aturan itu, lalu membawa cerita mereka ke debat.",
-          en: "Find out who is hurt by the rule, then bring their stories into the debate.",
+          id: "Membawa cerita warga yang dirugikan ke debat",
+          en: "Bring the stories of people harmed",
         },
         dims: ["SOS", "ADV"],
       },
@@ -67,39 +67,39 @@ export const LANDING_PREVIEW_EVENTS: readonly LandingPreviewEvent[] = [
   },
   {
     prompt: {
-      id: "Dosen pembimbing meminta bantuanmu menyiapkan bahan kuliah umum tentang sengketa perdata. Apa langkah pertamamu?",
-      en: "Your supervisor asks you to help prepare a guest lecture on civil disputes. What is your first step?",
+      id: "Dosen memintamu menyiapkan bahan kuliah umum tentang sengketa perdata. Apa langkah pertamamu?",
+      en: "A lecturer asks you to prepare a guest lecture on civil disputes. What is your first step?",
     },
     options: [
       {
         letter: "A",
         text: {
-          id: "Menyusun tabel yang membandingkan pendapat ahli dan putusan terbaru.",
-          en: "Build a table comparing expert opinions and recent rulings.",
+          id: "Membandingkan pendapat ahli dan putusan terbaru",
+          en: "Compare expert opinions and recent rulings",
         },
         dims: ["ANL", "IMP"],
       },
       {
         letter: "B",
         text: {
-          id: "Memetakan bukti yang masih lemah dan peluang negosiasi kedua pihak.",
-          en: "Map the weak evidence and where both sides could negotiate.",
+          id: "Mencari bukti yang lemah dan peluang negosiasi",
+          en: "Find weak evidence and room to negotiate",
         },
         dims: ["KON", "INV"],
       },
       {
         letter: "C",
         text: {
-          id: "Menghitung risikonya dalam angka supaya perusahaan bisa mengambil keputusan.",
-          en: "Put the risk into numbers so a company can make a decision.",
+          id: "Menghitung risiko perusahaan dalam angka",
+          en: "Put the company's risk into numbers",
         },
         dims: ["BIS", "ANG"],
       },
       {
         letter: "D",
         text: {
-          id: "Menghadirkan cerita nyata dari warga yang sedang mencari keadilan.",
-          en: "Bring in real stories from people seeking justice.",
+          id: "Mengangkat cerita warga yang mencari keadilan",
+          en: "Share stories from people seeking justice",
         },
         dims: ["SOS", "KON"],
       },
@@ -107,39 +107,39 @@ export const LANDING_PREVIEW_EVENTS: readonly LandingPreviewEvent[] = [
   },
   {
     prompt: {
-      id: "Menjelang akhir semester, ada 4 kegiatan kampus yang dibuka bersamaan. Mana yang langsung kamu daftar?",
-      en: "Near the end of term, four campus activities open at once. Which do you sign up for right away?",
+      id: "Empat kegiatan kampus dibuka bersamaan. Mana yang langsung kamu daftar?",
+      en: "Four campus activities open at once. Which do you sign up for right away?",
     },
     options: [
       {
         letter: "A",
         text: {
-          id: "Jurnal hukum: menulis artikel ilmiah dengan rujukan putusan yang lengkap.",
-          en: "Law journal: write a scholarly article with full case citations.",
+          id: "Jurnal hukum: menulis artikel ilmiah",
+          en: "Law journal: write a scholarly article",
         },
         dims: ["ANL", "GLO"],
       },
       {
         letter: "B",
         text: {
-          id: "Peradilan semu: berlatih menuntut, membela, dan memeriksa saksi di sidang.",
-          en: "Moot court: practise prosecuting, defending, and questioning witnesses.",
+          id: "Peradilan semu: berlatih menuntut dan membela",
+          en: "Moot court: practise prosecuting and defending",
         },
         dims: ["ADV", "KON"],
       },
       {
         letter: "C",
         text: {
-          id: "Klinik korporat: mempelajari akuisisi, kekayaan intelektual, dan kepatuhan perusahaan.",
-          en: "Corporate clinic: study acquisitions, intellectual property, and company compliance.",
+          id: "Klinik korporat: mempelajari akuisisi dan kepatuhan perusahaan",
+          en: "Corporate clinic: study acquisitions and compliance",
         },
         dims: ["BIS", "GLO"],
       },
       {
         letter: "D",
         text: {
-          id: "Bantuan hukum: mendampingi konsultasi gratis untuk warga sekitar kampus.",
-          en: "Legal aid: assist with free consultations for residents near campus.",
+          id: "Bantuan hukum: mendampingi konsultasi gratis warga",
+          en: "Legal aid: assist with free consultations",
         },
         dims: ["SOS", "ADV"],
       },
