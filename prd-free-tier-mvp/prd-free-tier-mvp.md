@@ -25,6 +25,8 @@ updated: "2026-12-03"
 - [Decisions](#decisions) - Logged v1.0, v1.1, and v1.2 product, scoring, and backend choices
 - [Open questions](#open-questions) - Remaining non-blocking questions (`OQ-1`)
 
+> **Planned change (2026-12-30, waiting for founder check):** [Premium and Diamond PRD](../prd-paid-tiers/prd-paid-tiers.md) replaces Pohon Pro and changes the free result to three equal professions. Once approved, it overrides `FR-7`, `FR-12` to `FR-14`, `RULE-3` and the related non-goals below.
+
 ## Document purpose
 
 This PRD defines the **Free-tier MVP (`v1.2.0`)** project plan for **Legit**, a legal career guidance platform for Indonesian law students (*mahasiswa hukum*, especially semesters 1-5). It captures the product scope, user journeys, functional requirements, psychometric scoring specification, data/security architecture, and success metrics aligned with the implemented `legit-web` repository, deliberately separating product planning from UI/visual design plans (maintained separately in design documentation).
