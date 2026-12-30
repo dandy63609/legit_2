@@ -3,31 +3,41 @@ import { CAREER_TREES } from "../../src/data/trees";
 import {
   findDuplicate,
   fingerprint,
+  isRepeat,
   isRealDate,
   jakartaDate,
+  type KnownListing,
   parseCandidate,
   publicUrl,
   TREE_IDS,
   urlKey,
 } from "../../supabase/functions/_shared/listing";
-import { AI_CALLS_PER_DAY, HASHTAGS, ITEMS_PER_AI_CALL, PAGES_PER_DAY, SEARCHES, SEARCHES_PER_DAY } from "./config";
+import {
+  AI_CALLS_PER_RUN,
+  HASHTAGS,
+  HASHTAGS_PER_RUN,
+  ITEMS_PER_AI_CALL,
+  PAGES_PER_RUN,
+  SEARCHES,
+  SEARCHES_PER_RUN,
+} from "./config";
 import { quoteSupports, toCandidate, type ReadLead } from "./extract";
 import { htmlToText } from "./pages";
-import { pickForDay, searchYear } from "./sources";
+import { pickForTurn, searchYear } from "./sources";
 
 const TODAY = "2026-12-30";
 
 // The shared list must match the website's professions
 assert.deepEqual([...TREE_IDS].sort(), CAREER_TREES.map((t) => t.id).sort());
 
-// Stays inside the free plans
-assert.ok(SEARCHES_PER_DAY * 31 <= 1000, "Tavily gives 1,000 searches a month");
-assert.ok(AI_CALLS_PER_DAY * ITEMS_PER_AI_CALL >= PAGES_PER_DAY, "Every page read should reach the AI");
+// Stays inside the free plans with a run a day
+assert.ok(SEARCHES_PER_RUN * 31 <= 1000, "Tavily gives 1,000 searches a month");
+assert.ok(AI_CALLS_PER_RUN * ITEMS_PER_AI_CALL >= PAGES_PER_RUN, "Every page read should reach the AI");
 
 // Every search and hashtag gets its turn
-const days = Array.from({ length: 30 }, (_, i) => new Date(Date.UTC(2027, 0, 1 + i)));
-assert.equal(new Set(days.flatMap((d) => pickForDay(SEARCHES, SEARCHES_PER_DAY, d))).size, SEARCHES.length);
-assert.equal(new Set(days.flatMap((d) => pickForDay(HASHTAGS, 5, d))).size, HASHTAGS.length);
+const turns = [7, 8, 9];
+assert.equal(new Set(turns.flatMap((t) => pickForTurn(SEARCHES, SEARCHES_PER_RUN, t))).size, SEARCHES.length);
+assert.equal(new Set(turns.flatMap((t) => pickForTurn(HASHTAGS, HASHTAGS_PER_RUN, t))).size, HASHTAGS.length);
 assert.equal(searchYear(new Date("2026-12-30T00:00:00Z")), 2027);
 assert.equal(searchYear(new Date("2027-03-01T00:00:00Z")), 2027);
 
@@ -52,9 +62,30 @@ assert.equal(urlKey("http://fh.ac.id/lomba?a=1&b=2"), "fh.ac.id/lomba?a=1&b=2");
 
 // Repeats
 assert.equal(fingerprint("Lomba Debat: Hukum 2027!", "2027-01-20"), fingerprint("lomba debat hukum 2027", "2027-01-20"));
-const known = [{ title: "Lomba Debat Hukum Nasional Piala Rektor 2027", deadline: "2027-01-20" }];
-assert.ok(findDuplicate({ title: "Debat Hukum Nasional Piala Rektor", deadline: "2027-01-20" }, known));
-assert.ok(!findDuplicate({ title: "Lomba Esai Hukum Nasional 2027", deadline: "2027-02-20" }, known));
+const listing = (title: string, deadline: string | null, more: Partial<KnownListing> = {}): KnownListing => ({
+  title, titleEn: title, organizer: "", deadline, link: null, ...more,
+});
+const known = [listing("Lomba Debat Hukum Nasional Piala Rektor 2027", "2027-01-20")];
+assert.ok(findDuplicate(listing("Debat Hukum Nasional Piala Rektor", "2027-01-20"), known));
+assert.ok(!findDuplicate(listing("Lomba Esai Hukum Nasional 2027", "2027-02-20"), known));
+
+// Taken from the first real run: one contest from two sites, with differently worded titles
+const stanford = listing("Lomba Esai Hukum dan Kebijakan Stanford Law & Policy Review 2026-2027", "2027-01-04", {
+  titleEn: "Stanford Law & Policy Review Law and Policy Essay Competition 2026-2027",
+  organizer: "Stanford Law & Policy Review",
+  link: "https://planbe.id/kegiatan/stanford/",
+});
+const stanfordAgain = listing("Stanford Law & Policy Review Undergraduate Essay Contest 2026-27", "2027-01-04", {
+  organizer: "Stanford Law & Policy Review (Stanford Law School)",
+  link: "https://law.stanford.edu/contest/",
+});
+assert.ok(findDuplicate(stanfordAgain, [stanford]));
+assert.ok(!isRepeat(stanfordAgain, [stanford]), "Another link is only a warning");
+assert.ok(isRepeat({ ...stanford, title: "Lomba Esai Stanford Law & Policy Review", link: "https://www.planbe.id/kegiatan/stanford" }, [stanford]));
+assert.ok(!isRepeat({ ...stanford, deadline: "2028-01-04" }, [stanford]), "Next year's contest is new");
+// Two events announced on one page share its link
+const shared = { link: "https://fh.contoh.ac.id/agenda" };
+assert.ok(!isRepeat(listing("Webinar Hukum Pajak", "2027-01-20", shared), [listing("Lomba Debat Konstitusi", "2027-01-20", shared)]));
 
 // Deadline quotes
 const source = "Pendaftaran: 1 Desember 2026 s.d. 20 Januari 2027\nTechnical meeting 25/01/2027";
@@ -84,6 +115,10 @@ const reply = {
   deadline_quote: "20 Januari 2027",
   registration_url: "https://bit.ly/DebatFH",
   professions: ["jati", "ulin", "pilot"],
+  deadline_kind: "registration",
+  country: "Indonesia",
+  open_to: "indonesia",
+  field: "law",
   personal_payment: false,
 };
 const good = toCandidate(reply, [lead], TODAY);
@@ -99,6 +134,17 @@ assert.equal(
 assert.deepEqual(toCandidate({ ...reply, deadline: "2027-01-19" }, [lead], TODAY)?.flags, ["deadline_unverified"]);
 assert.deepEqual(toCandidate({ ...reply, deadline: "" }, [lead], TODAY)?.flags, ["no_deadline"]);
 assert.deepEqual(toCandidate({ ...reply, personal_payment: true }, [lead], TODAY)?.flags, ["personal_payment"]);
+assert.deepEqual(toCandidate({ ...reply, deadline_kind: "event" }, [lead], TODAY)?.flags, ["event_date"]);
+assert.deepEqual(toCandidate({ ...reply, deadline: "", deadline_kind: "event" }, [lead], TODAY)?.flags, ["no_deadline"]);
+for (const unsuitable of [
+  { country: "India", open_to: "other_country" },
+  { country: "India", open_to: "indonesia" },
+  { open_to: "own_students" },
+  { field: "other" },
+]) {
+  assert.equal(toCandidate({ ...reply, ...unsuitable }, [lead], TODAY), null, JSON.stringify(unsuitable));
+}
+assert.ok(toCandidate({ ...reply, country: "United States", open_to: "any_country" }, [lead], TODAY));
 assert.equal(toCandidate({ ...reply, deadline: "2026-12-29" }, [lead], TODAY), null, "Closed yesterday");
 assert.ok(toCandidate({ ...reply, deadline: "2026-12-30", deadline_quote: "" }, [lead], TODAY), "Closes today");
 assert.equal(toCandidate({ ...reply, source: 2 }, [lead], TODAY), null, "Unknown source number");

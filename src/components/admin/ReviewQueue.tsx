@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { ProfessionPicker } from "@/components/admin/ProfessionPicker";
+import { SearchButton } from "@/components/admin/SearchButton";
 import { Icon } from "@/components/ui/Icon";
 import { PARENT_CLUSTER_LABELS, PARENT_CLUSTER_ORDER } from "@/data/trees";
 import {
@@ -17,11 +18,11 @@ import type { BilingualText, Locale, OpportunityCategory } from "@/types/legit";
 /** What the two-week trial has to reach before the feed may be sold (prd-paid-tiers, section 6). */
 const TRIAL_OPEN_LISTINGS = 40;
 const TRIAL_WEEKLY_PER_CLUSTER = 5;
-const STALE_AFTER_HOURS = 36;
 
 const FLAG_TEXT: Record<ListingFlag, BilingualText> = {
   no_deadline: { id: "Tenggat tidak ditemukan", en: "No deadline found" },
   deadline_unverified: { id: "Tenggat perlu dicek", en: "Check the deadline" },
+  event_date: { id: "Ini tanggal acara, cek batas daftarnya", en: "Event date, check when registration closes" },
   no_link: { id: "Tautan tidak ditemukan", en: "No link found" },
   link_unreachable: { id: "Tautan tidak bisa dibuka", en: "Link does not open" },
   personal_payment: { id: "Bayar ke rekening pribadi", en: "Payment to a personal account" },
@@ -276,7 +277,7 @@ function ListingCard({
   );
 }
 
-/** Finds from the daily scraper, waiting for an admin to approve, fix or reject them. */
+/** Finds from the scraper, waiting for an admin to approve, fix or reject them. */
 export function ReviewQueue({
   locale,
   today,
@@ -292,7 +293,6 @@ export function ReviewQueue({
 }) {
   const isId = locale === "id";
   const [queue, setQueue] = useState<Queue | null>(null);
-  const [loadedAt, setLoadedAt] = useState(0);
   const [failed, setFailed] = useState(false);
   const [lastRejected, setLastRejected] = useState<QueuedListing | null>(null);
 
@@ -301,7 +301,6 @@ export function ReviewQueue({
       loadReviewQueue(today).then(
         (q) => {
           setQueue(q);
-          setLoadedAt(Date.now());
           setFailed(false);
         },
         () => setFailed(true)
@@ -324,7 +323,6 @@ export function ReviewQueue({
   };
 
   const lastRun = queue?.lastRun;
-  const stale = lastRun && loadedAt - Date.parse(lastRun.finished_at) > STALE_AFTER_HOURS * 3_600_000;
   const found = (source: "website" | "instagram") => lastRun?.counts[source]?.items ?? 0;
 
   return (
@@ -350,6 +348,8 @@ export function ReviewQueue({
           {isId ? "Muat ulang" : "Reload"}
         </button>
       </div>
+
+      <SearchButton locale={locale} onFinished={load} />
 
       {failed && (
         <p role="alert" className="rounded-lg bg-light-error-container px-4 py-3 text-xs text-light-on-error-container">
@@ -379,18 +379,11 @@ export function ReviewQueue({
                     : `: ${found("website")} finds from websites, ${found("instagram")} from Instagram, ${lastRun.counts.queued ?? 0} new in this list.`}
                 </>
               ) : isId ? (
-                "Pencarian harian belum pernah berjalan."
+                "Belum pernah ada pencarian."
               ) : (
-                "The daily search has not run yet."
+                "No search has been run yet."
               )}
             </p>
-            {stale && (
-              <p className="font-semibold text-light-error">
-                {isId
-                  ? "Pencarian harian sudah lebih dari 36 jam tidak berjalan. Cek tab Actions di GitHub."
-                  : "The daily search hasn't run for over 36 hours. Check the Actions tab on GitHub."}
-              </p>
-            )}
             {lastRun && lastRun.errors.length > 0 && (
               <details>
                 <summary className="cursor-pointer font-semibold text-light-error">

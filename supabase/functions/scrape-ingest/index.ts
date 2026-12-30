@@ -3,6 +3,7 @@ import {
   type Candidate,
   findDuplicate,
   fingerprint,
+  isRepeat,
   jakartaDate,
   type KnownListing,
   parseCandidate,
@@ -10,6 +11,7 @@ import {
 
 const MAX_URLS = 1000;
 const MAX_ITEMS = 500;
+const KNOWN_COLUMNS = "title_id, title_en, organizer, deadline, registration_url";
 
 const encoder = new TextEncoder();
 const sha256 = async (value: string) =>
@@ -62,13 +64,21 @@ async function submit(body: Record<string, unknown>) {
     .map((item) => parseCandidate(item, today))
     .filter((item) => item !== null);
 
-  const [open, pending] = await Promise.all([
-    db.from("opportunities").select("title_id, deadline").eq("is_archived", false).gte("deadline", today),
-    db.from("opportunity_candidates").select("title_id, deadline").eq("status", "pending"),
+  const [open, earlier] = await Promise.all([
+    db.from("opportunities").select(KNOWN_COLUMNS).eq("is_archived", false).gte("deadline", today),
+    // Approved and rejected finds count too, so a decision doesn't have to be made twice
+    db
+      .from("opportunity_candidates")
+      .select(KNOWN_COLUMNS)
+      .or(`deadline.gte.${today},deadline.is.null`)
+      .order("created_at", { ascending: false }),
   ]);
-  const known: KnownListing[] = [...must(open)!, ...must(pending)!].map((row) => ({
+  const known: KnownListing[] = [...must(open)!, ...must(earlier)!].map((row) => ({
     title: row.title_id,
+    titleEn: row.title_en,
+    organizer: row.organizer,
     deadline: row.deadline,
+    link: row.registration_url,
   }));
 
   const { id: runId } = must(
@@ -86,7 +96,14 @@ async function submit(body: Record<string, unknown>) {
 
   const rows = new Map<string, ReturnType<typeof toRow>>();
   for (const item of items) {
-    const listing = { title: item.titleId, deadline: item.deadline };
+    const listing: KnownListing = {
+      title: item.titleId,
+      titleEn: item.titleEn,
+      organizer: item.organizer,
+      deadline: item.deadline,
+      link: item.registrationUrl,
+    };
+    if (isRepeat(listing, known)) continue;
     const row = toRow(item, runId, findDuplicate(listing, known));
     if (rows.has(row.fingerprint)) continue;
     rows.set(row.fingerprint, row);
@@ -109,7 +126,7 @@ async function submit(body: Record<string, unknown>) {
       .eq("id", runId)
   );
 
-  // Last on purpose: if anything above fails, these pages are simply read again tomorrow
+  // Last on purpose: if anything above fails, these pages are simply read again next time
   const seenAt = new Date().toISOString();
   const seen = new Map(
     (["website", "instagram"] as const).flatMap((source) =>

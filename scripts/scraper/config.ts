@@ -1,15 +1,15 @@
-/** What the daily scraper looks for. Edit these lists freely; each day uses the next few entries. */
+/** What the scraper looks for. Edit these lists freely; each run uses the next few entries. */
 
-export const SEARCHES_PER_DAY = 18; // Tavily: 1 credit each, 1,000 free a month
+export const SEARCHES_PER_RUN = 18; // Tavily: 1 credit each, 1,000 free a month
 export const RESULTS_PER_SEARCH = 10;
-export const PAGES_PER_DAY = 150;
+export const PAGES_PER_RUN = 150;
 
-export const HASHTAGS_PER_DAY = 5;
+export const HASHTAGS_PER_RUN = 5;
 export const POSTS_PER_HASHTAG = 10; // Apify: about $2.60 per 1,000 posts, $5 free a month
-export const APIFY_DAILY_LIMIT_USD = 0.16;
+export const APIFY_RUN_LIMIT_USD = 0.16;
 
 export const ITEMS_PER_AI_CALL = 5;
-export const AI_CALLS_PER_DAY = 40;
+export const AI_CALLS_PER_RUN = 40;
 export const AI_CALL_SPACING_MS = 5_000; // Stays under 15 requests a minute
 export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 
