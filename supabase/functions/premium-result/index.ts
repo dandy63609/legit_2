@@ -1,6 +1,5 @@
-import { CAREER_TREES } from "../_shared/careerTrees.ts";
 import { HttpError, must, serveStudent } from "../_shared/http.ts";
-import { PREMIUM_SCORING_VERSION, scorePremium } from "../_shared/premiumScoring.ts";
+import { isTreeId, PREMIUM_SCORING_VERSION, scorePremium } from "../_shared/premiumScoring.ts";
 import { requirePro } from "../_shared/student.ts";
 
 /** Calculates and saves a finished Premium test. Admins can take it without Premium, to review it. */
@@ -13,7 +12,7 @@ serveStudent(async ({ db, user, body }) => {
   );
   const ranking: { treeId?: unknown }[] = Array.isArray(free?.ranking) ? free.ranking : [];
   const trees = ranking.slice(0, 3).map((entry) => String(entry?.treeId));
-  if (new Set(trees).size !== 3 || !trees.every((id) => Object.hasOwn(CAREER_TREES, id))) {
+  if (new Set(trees).size !== 3 || !trees.every(isTreeId)) {
     throw new HttpError(409, "no_result");
   }
   // The free test was retaken elsewhere: these answers are about other professions

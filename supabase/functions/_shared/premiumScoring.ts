@@ -42,6 +42,8 @@ const VALUE_PROFILES: Record<string, readonly number[]> = {
   cendana: [4, 5, 2, 4, 3],
 };
 
+export const isTreeId = (id: string) => Object.hasOwn(VALUE_PROFILES, id);
+
 export const TASKS = 8;
 export const TRUTHS = 3;
 export const QUESTIONS = 5;
