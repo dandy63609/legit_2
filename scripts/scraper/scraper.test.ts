@@ -12,24 +12,32 @@ import {
   TREE_IDS,
   urlKey,
 } from "../../supabase/functions/_shared/listing";
-import { AI_CALLS_PER_DAY, HASHTAGS, ITEMS_PER_AI_CALL, PAGES_PER_DAY, SEARCHES, SEARCHES_PER_DAY } from "./config";
+import {
+  AI_CALLS_PER_RUN,
+  HASHTAGS,
+  HASHTAGS_PER_RUN,
+  ITEMS_PER_AI_CALL,
+  PAGES_PER_RUN,
+  SEARCHES,
+  SEARCHES_PER_RUN,
+} from "./config";
 import { quoteSupports, toCandidate, type ReadLead } from "./extract";
 import { htmlToText } from "./pages";
-import { pickForDay, searchYear } from "./sources";
+import { pickForTurn, searchYear } from "./sources";
 
 const TODAY = "2026-12-30";
 
 // The shared list must match the website's professions
 assert.deepEqual([...TREE_IDS].sort(), CAREER_TREES.map((t) => t.id).sort());
 
-// Stays inside the free plans
-assert.ok(SEARCHES_PER_DAY * 31 <= 1000, "Tavily gives 1,000 searches a month");
-assert.ok(AI_CALLS_PER_DAY * ITEMS_PER_AI_CALL >= PAGES_PER_DAY, "Every page read should reach the AI");
+// Stays inside the free plans with a run a day
+assert.ok(SEARCHES_PER_RUN * 31 <= 1000, "Tavily gives 1,000 searches a month");
+assert.ok(AI_CALLS_PER_RUN * ITEMS_PER_AI_CALL >= PAGES_PER_RUN, "Every page read should reach the AI");
 
 // Every search and hashtag gets its turn
-const days = Array.from({ length: 30 }, (_, i) => new Date(Date.UTC(2027, 0, 1 + i)));
-assert.equal(new Set(days.flatMap((d) => pickForDay(SEARCHES, SEARCHES_PER_DAY, d))).size, SEARCHES.length);
-assert.equal(new Set(days.flatMap((d) => pickForDay(HASHTAGS, 5, d))).size, HASHTAGS.length);
+const turns = [7, 8, 9];
+assert.equal(new Set(turns.flatMap((t) => pickForTurn(SEARCHES, SEARCHES_PER_RUN, t))).size, SEARCHES.length);
+assert.equal(new Set(turns.flatMap((t) => pickForTurn(HASHTAGS, HASHTAGS_PER_RUN, t))).size, HASHTAGS.length);
 assert.equal(searchYear(new Date("2026-12-30T00:00:00Z")), 2027);
 assert.equal(searchYear(new Date("2027-03-01T00:00:00Z")), 2027);
 

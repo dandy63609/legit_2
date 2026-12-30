@@ -38,9 +38,9 @@ Fields:
 - registration_url: a link that appears in the source for registering or for full details. Empty string if none. Never build a link yourself
 - professions: 1 to 4 ids it helps most, most relevant first
 - country: the country where the event takes place, in English, such as "Indonesia" or "India". An event held in Indonesia is "Indonesia" even if the organizer is foreign. For online events and written contests, the organizer's country
-- open_to: "indonesia" if it is for people in Indonesia, "any_country" only if the source clearly says people from other countries can join, "other_country" if it is a national event of another country or says nothing about foreigners, "own_students" if only the organizer's own students can join
+- open_to: "indonesia" if it is for people in Indonesia, "any_country" only if the source clearly says people from other countries can join, "other_country" if it is a national event of another country, such as a national moot court in India, or says nothing about foreigners, "own_students" if only the organizer's own students can join
 - topic: the theme the source gives for the event, in a few words
-- field: what that topic is about. "law" for law and legal skills, "tax_compliance" for tax, compliance, banking or data protection, "policy" only for government policy, human rights or diplomacy such as Model United Nations, "other" for everything else, such as journalism, statistics, religion, culture, education, science or business. General student essay and writing contests are "other". If it has several categories and one is law, answer "law". Judge the theme of the event, not whether law students may take part
+- field: what that topic is about. "law" for law and legal skills, "tax_compliance" for tax, compliance, banking or data protection, "policy" only for government policy, human rights or diplomacy such as Model United Nations, "other" for everything else, such as journalism, statistics, religion, culture, education, science or business. General student essay and writing contests are "other", unless the source lists law as one of their categories: then "law". Judge the theme of the event, not whether law students may take part
 - personal_payment: true if payment goes to a private person's bank account or e-wallet
 
 Profession ids:

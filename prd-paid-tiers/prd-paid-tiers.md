@@ -1,6 +1,6 @@
 ---
 title: "Legit - Premium and Diamond PRD"
-version: 2.2.0
+version: 2.3.0
 status: draft, waiting for founder check
 created: "2026-12-30"
 sources:
@@ -21,11 +21,11 @@ Items marked **(proposed)** were filled in while writing this plan and were not 
 | Question it answers | Which 3 professions suit me? | Which one, which specialization, and how ready am I? | What does a professional in that field advise me? |
 | Test | 45 campus stories | About 57 direct questions about the work | Same as Premium |
 | Result | Top 3 as equals, 12-dimension report, 16-profession map | 1 profession, specialization, work values, readiness | Same as Premium |
-| Tools | 3 example opportunities, goal list, Tunas help assistant | Full opportunity feed, updated daily and ordered for that profession; career roadmap; CV builder | Everything in Premium, plus one 45-60 minute consultation |
+| Tools | 3 example opportunities, goal list, Tunas help assistant | Full opportunity feed, updated regularly and ordered for that profession; career roadmap; CV builder | Everything in Premium, plus one 45-60 minute consultation |
 | Price | Free | Rp 49.000 for 1 month, Rp 468.000 for 12 months | Not set yet |
 | At launch | Live | Opens after the launch checks below | "Coming soon" with an interest list |
 
-Premium replaces the unlaunched **Pohon Pro**. Its AI curriculum and AI career chatbot are dropped (founder, 2026-12-30): the curriculum becomes a career roadmap, and Tunas becomes a help assistant for using the site. All payments are one-time, with no automatic renewal. The 1- and 12-month passes stay because the daily opportunity feed gives students a reason to come back (founder, 2026-12-30).
+Premium replaces the unlaunched **Pohon Pro**. Its AI curriculum and AI career chatbot are dropped (founder, 2026-12-30): the curriculum becomes a career roadmap, and Tunas becomes a help assistant for using the site. All payments are one-time, with no automatic renewal. The 1- and 12-month passes stay because the opportunity feed gives students a reason to come back (founder, 2026-12-30).
 
 ## 1. Free result: three professions, no winner
 
@@ -167,9 +167,9 @@ A guided form that produces a one-column, ATS-readable CV made for law students.
 
 **Done when** the text extracted from both files contains every filled section in the right order.
 
-## 6. Daily opportunity feed
+## 6. Opportunity feed
 
-Competitions, certifications, seminars and other events, collected every day and ordered for the student's profession. This is the main reason to keep Premium active, so it has to stay full and correct.
+Competitions, certifications, seminars and other events, collected whenever an admin starts a search, and ordered for the student's profession. This is the main reason to keep Premium active, so it has to stay full and correct.
 
 ### What students see
 
@@ -187,7 +187,7 @@ Competitions, certifications, seminars and other events, collected every day and
 
 ### How listings are collected
 
-Based on the founder's scraper plan of 2026-11-27.
+Based on the founder's scraper plan of 2026-11-27. An admin starts each search from `/admin`; there is no daily schedule (founder, 2026-12-30). The limits below allow about one search a day. Do not promise students daily updates unless someone searches daily.
 
 | Step | What happens | Tool | Free limit | Expected use |
 |---|---|---|---|---|

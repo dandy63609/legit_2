@@ -1,6 +1,6 @@
 /**
  * Finds new opportunities for law students and sends them to the review queue in /admin.
- * Runs daily from .github/workflows/scrape-opportunities.yml. Setup: scripts/scraper/README.md
+ * Started from the search button in /admin, which runs .github/workflows/scrape-opportunities.yml. Setup: scripts/scraper/README.md
  *
  *   npm run scrape             full run
  *   npm run scrape -- --dry    prints what it finds and saves nothing
@@ -8,10 +8,10 @@
 import { jakartaDate, type Candidate, type ListingSource } from "../../supabase/functions/_shared/listing";
 import {
   AI_CALL_SPACING_MS,
-  AI_CALLS_PER_DAY,
+  AI_CALLS_PER_RUN,
   DEFAULT_GEMINI_MODEL,
   ITEMS_PER_AI_CALL,
-  PAGES_PER_DAY,
+  PAGES_PER_RUN,
 } from "./config";
 import { extract, type ReadLead } from "./extract";
 import { checkLinks, readPages } from "./pages";
@@ -20,6 +20,8 @@ import { HttpStatusError, message, postJson, searchInstagram, searchWeb, type Le
 const dry = process.argv.includes("--dry");
 const now = new Date();
 const today = jakartaDate(now);
+// GitHub counts the runs, so each one continues where the last stopped, even twice on one day
+const turn = Number(process.env.GITHUB_RUN_NUMBER) || Math.floor(now.getTime() / 86_400_000);
 
 const optional = (name: string) => process.env[name]?.trim() || undefined;
 function required(name: string): string {
@@ -44,12 +46,12 @@ async function ingest<T>(body: object): Promise<T> {
 }
 
 async function collect(): Promise<Lead[]> {
-  const leads = await searchWeb(required("TAVILY_API_KEY"), now, report);
+  const leads = await searchWeb(required("TAVILY_API_KEY"), now, turn, report);
 
   const apifyToken = optional("APIFY_TOKEN");
   if (optional("INSTAGRAM_ENABLED") === "true" && apifyToken) {
     try {
-      leads.push(...(await searchInstagram(apifyToken, now)));
+      leads.push(...(await searchInstagram(apifyToken, turn)));
     } catch (error) {
       report(`Instagram: ${message(error)}`);
     }
@@ -71,12 +73,12 @@ async function keepUnseen(leads: Lead[]): Promise<Lead[]> {
   return fresh;
 }
 
-/** Adds page text. Pages that can't be read are marked as seen so they aren't tried every day. */
+/** Adds page text. Pages that can't be read are marked as seen so they aren't tried every time. */
 async function read(leads: Lead[]): Promise<ReadLead[]> {
-  const pages = leads.filter((l) => l.source === "website").slice(0, PAGES_PER_DAY);
+  const pages = leads.filter((l) => l.source === "website").slice(0, PAGES_PER_RUN);
   const texts = await readPages(pages.map((l) => l.url));
   const ready: ReadLead[] = [];
-  // Posts first: there are fewer of them, so they never miss out on the daily AI limit
+  // Posts first: there are fewer of them, so they never miss out on the AI limit
   for (const lead of [...leads.filter((l) => l.source === "instagram"), ...pages]) {
     const text = lead.text ?? texts.get(lead.url);
     if (text) {
@@ -94,7 +96,7 @@ async function structure(leads: ReadLead[]): Promise<boolean> {
   const apiKey = required("GEMINI_API_KEY");
   const model = optional("GEMINI_MODEL") ?? DEFAULT_GEMINI_MODEL;
   let worked = !leads.length;
-  for (let call = 0; call < AI_CALLS_PER_DAY; call += 1) {
+  for (let call = 0; call < AI_CALLS_PER_RUN; call += 1) {
     const batch = leads.slice(call * ITEMS_PER_AI_CALL, (call + 1) * ITEMS_PER_AI_CALL);
     if (!batch.length) break;
     if (call) await new Promise((resolve) => setTimeout(resolve, AI_CALL_SPACING_MS));
@@ -105,7 +107,7 @@ async function structure(leads: ReadLead[]): Promise<boolean> {
       worked = true;
       for (const lead of batch) seen[lead.source].push(lead.key);
     } catch (error) {
-      // Not marked as seen, so this batch is tried again tomorrow
+      // Not marked as seen, so this batch is tried again next time
       report(`Gemini: ${message(error)}`);
       if (error instanceof HttpStatusError && error.status !== 500 && error.status !== 503) break;
     }

@@ -1,13 +1,13 @@
 import { publicUrl, urlKey, type ListingSource } from "../../supabase/functions/_shared/listing";
 import {
-  APIFY_DAILY_LIMIT_USD,
+  APIFY_RUN_LIMIT_USD,
   EXCLUDED_DOMAINS,
   HASHTAGS,
-  HASHTAGS_PER_DAY,
+  HASHTAGS_PER_RUN,
   POSTS_PER_HASHTAG,
   RESULTS_PER_SEARCH,
   SEARCHES,
-  SEARCHES_PER_DAY,
+  SEARCHES_PER_RUN,
 } from "./config";
 
 /** Something to read: a web page still to be opened, or a post that already has its text. */
@@ -19,10 +19,9 @@ export interface Lead {
   text?: string;
 }
 
-/** Takes the next `count` entries each day, going round the list. */
-export function pickForDay<T>(list: readonly T[], count: number, now: Date): T[] {
-  const day = Math.floor(now.getTime() / 86_400_000);
-  return Array.from({ length: Math.min(count, list.length) }, (_, i) => list[(day * count + i) % list.length]);
+/** Takes the next `count` entries each run, going round the list. */
+export function pickForTurn<T>(list: readonly T[], count: number, turn: number): T[] {
+  return Array.from({ length: Math.min(count, list.length) }, (_, i) => list[(turn * count + i) % list.length]);
 }
 
 /** From October, organizers are already announcing next year's events. */
@@ -50,9 +49,14 @@ function addLead(leads: Map<string, Lead>, lead: Omit<Lead, "key">) {
   if (key && !leads.has(key)) leads.set(key, { ...lead, key });
 }
 
-export async function searchWeb(apiKey: string, now: Date, onError: (message: string) => void): Promise<Lead[]> {
+export async function searchWeb(
+  apiKey: string,
+  now: Date,
+  turn: number,
+  onError: (message: string) => void
+): Promise<Lead[]> {
   const leads = new Map<string, Lead>();
-  for (const template of pickForDay(SEARCHES, SEARCHES_PER_DAY, now)) {
+  for (const template of pickForTurn(SEARCHES, SEARCHES_PER_RUN, turn)) {
     const query = template.replace("{year}", String(searchYear(now)));
     try {
       const data = await postJson(
@@ -81,16 +85,16 @@ export async function searchWeb(apiKey: string, now: Date, onError: (message: st
 }
 
 /** Reads public hashtag posts through Apify. No Instagram account is involved. */
-export async function searchInstagram(token: string, now: Date): Promise<Lead[]> {
+export async function searchInstagram(token: string, turn: number): Promise<Lead[]> {
   const params = new URLSearchParams({
     timeout: "240",
-    maxItems: String(HASHTAGS_PER_DAY * POSTS_PER_HASHTAG),
-    maxTotalChargeUsd: String(APIFY_DAILY_LIMIT_USD),
+    maxItems: String(HASHTAGS_PER_RUN * POSTS_PER_HASHTAG),
+    maxTotalChargeUsd: String(APIFY_RUN_LIMIT_USD),
   });
   const posts: unknown = await postJson(
     `https://api.apify.com/v2/actors/apify~instagram-hashtag-scraper/run-sync-get-dataset-items?${params}`,
     { Authorization: `Bearer ${token}` },
-    { hashtags: pickForDay(HASHTAGS, HASHTAGS_PER_DAY, now), resultsType: "posts", resultsLimit: POSTS_PER_HASHTAG },
+    { hashtags: pickForTurn(HASHTAGS, HASHTAGS_PER_RUN, turn), resultsType: "posts", resultsLimit: POSTS_PER_HASHTAG },
     290_000
   );
   const leads = new Map<string, Lead>();

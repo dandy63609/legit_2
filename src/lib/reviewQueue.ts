@@ -1,11 +1,12 @@
 import type { ListingFlag, ListingSource } from "../../supabase/functions/_shared/listing";
+import { FunctionsHttpError } from "@supabase/supabase-js";
 import { clustersOf } from "@/data/trees";
 import { getSupabaseClient } from "@/lib/supabaseClient";
 import type { OpportunityCategory, TrackId, TreeId } from "@/types/legit";
 
 export type { ListingFlag };
 
-/** A find from the daily scraper that still needs an admin's decision. */
+/** A find from the scraper that still needs an admin's decision. */
 export interface QueuedListing {
   id: string;
   source: ListingSource;
@@ -87,6 +88,23 @@ export async function loadReviewQueue(today: string): Promise<ReviewQueue> {
     for (const cluster of row.opportunities?.parent_clusters ?? []) approvedThisWeek[cluster] += 1;
   }
   return { waiting: waiting.data, lastRun: runs.data[0] ?? null, approvedThisWeek };
+}
+
+export interface SearchState {
+  id: number | null;
+  running: boolean;
+  failed: boolean;
+}
+
+/** Starts the opportunity search or asks how it is going. Failures carry the function's error code. */
+export async function scraper(action: "start" | "status"): Promise<SearchState> {
+  const { data, error } = await client().functions.invoke<SearchState>("start-scrape", { body: { action } });
+  if (error instanceof FunctionsHttpError) {
+    const details = await error.context.json().catch(() => null);
+    throw new Error(details?.code ?? "server_error");
+  }
+  if (error || !data) throw error ?? new Error("server_error");
+  return data;
 }
 
 export type ApprovedListing = Pick<

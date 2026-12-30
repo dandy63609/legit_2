@@ -126,7 +126,7 @@ async function submit(body: Record<string, unknown>) {
       .eq("id", runId)
   );
 
-  // Last on purpose: if anything above fails, these pages are simply read again tomorrow
+  // Last on purpose: if anything above fails, these pages are simply read again next time
   const seenAt = new Date().toISOString();
   const seen = new Map(
     (["website", "instagram"] as const).flatMap((source) =>
