@@ -1,6 +1,6 @@
 ---
 title: "Legit - Premium and Diamond PRD"
-version: 2.1.0
+version: 2.2.0
 status: draft, waiting for founder check
 created: "2026-12-30"
 sources:
@@ -21,11 +21,11 @@ Items marked **(proposed)** were filled in while writing this plan and were not 
 | Question it answers | Which 3 professions suit me? | Which one, which specialization, and how ready am I? | What does a professional in that field advise me? |
 | Test | 45 campus stories | About 57 direct questions about the work | Same as Premium |
 | Result | Top 3 as equals, 12-dimension report, 16-profession map | 1 profession, specialization, work values, readiness | Same as Premium |
-| Tools | Opportunity directory, goal list, Tunas help assistant | Career roadmap for that profession, CV builder | Everything in Premium, plus one 45-60 minute consultation |
+| Tools | 3 example opportunities, goal list, Tunas help assistant | Full opportunity feed, updated daily and ordered for that profession; career roadmap; CV builder | Everything in Premium, plus one 45-60 minute consultation |
 | Price | Free | Rp 49.000 for 1 month, Rp 468.000 for 12 months | Not set yet |
 | At launch | Live | Opens after the launch checks below | "Coming soon" with an interest list |
 
-Premium replaces the unlaunched **Pohon Pro**. Its AI curriculum and AI career chatbot are dropped (founder, 2026-12-30): the curriculum becomes a career roadmap, and Tunas becomes a help assistant for using the site. All payments are one-time, with no automatic renewal.
+Premium replaces the unlaunched **Pohon Pro**. Its AI curriculum and AI career chatbot are dropped (founder, 2026-12-30): the curriculum becomes a career roadmap, and Tunas becomes a help assistant for using the site. All payments are one-time, with no automatic renewal. The 1- and 12-month passes stay because the daily opportunity feed gives students a reason to come back (founder, 2026-12-30).
 
 ## 1. Free result: three professions, no winner
 
@@ -40,8 +40,8 @@ Today `/result` crowns one profession with a match percentage. This changes:
 | 75-84 | Dekat / Close |
 | Below 75 | Cukup dekat / Fairly close |
 
-- **F-3.** The 12-dimension report, the map of all 16 professions and the opportunity directory stay free. The ranking of professions 4-16 is no longer shown as numbers.
-- **F-4.** Recommended opportunities come from the clusters of all three professions, not only the first.
+- **F-3.** The 12-dimension report and the map of all 16 professions stay free. The full opportunity list moves to Premium (section 6). The ranking of professions 4-16 is no longer shown as numbers.
+- **F-4.** The free result shows 3 example opportunities, one for each of the three professions when available.
 - **F-5.** The same change applies wherever a single match or percentage appears: dashboard banner, report cards, profile, share text, and the landing page's sample report and scoring explainer.
 - **F-6.** The page ends with the Premium offer: "Tiga profesi ini sama-sama dekat denganmu. Mana yang paling pas?"
 
@@ -138,7 +138,7 @@ A step-by-step path from the student's current semester to working in the chosen
 - **M-2.** It starts at the student's own semester. Earlier steps are shown as "catch up if you haven't yet".
 - **M-3.** Every official requirement shows its source and the date it was last checked. Rules for advocates, prosecutors, judges and notaries can change.
 - **M-4.** Students can tick off steps and add any step to their goal list.
-- **M-5.** Steps link to matching items in the opportunity directory when there are any.
+- **M-5.** Steps link to matching items in the opportunity feed when there are any.
 - **M-6.** The free result keeps its short 4-step career path. The Premium roadmap must clearly add more: timing, specialization, preparation and sources.
 
 ## 4. Tunas help assistant
@@ -167,7 +167,64 @@ A guided form that produces a one-column, ATS-readable CV made for law students.
 
 **Done when** the text extracted from both files contains every filled section in the right order.
 
-## 6. Diamond
+## 6. Daily opportunity feed
+
+Competitions, certifications, seminars and other events, collected every day and ordered for the student's profession. This is the main reason to keep Premium active, so it has to stay full and correct.
+
+### What students see
+
+| | Free | Premium |
+|---|---|---|
+| Listings | 3 examples **(proposed number)** | All open listings |
+| Order | - | Best match for their one profession and semester first, then the nearest deadline |
+| Before the Premium test is finished | - | Ordered for all three free professions |
+| New matches and deadline reminders | - | Shown on the dashboard **(proposed)** |
+
+- **O-1.** Each listing is tagged with one or more of the 16 professions, not only the 5 clusters used today. Otherwise "customized for your job" would not be true.
+- **O-2.** The limit is enforced in the database. Today anyone can read every listing directly, so hiding them on the page alone would not work.
+- **O-3.** The directory stays open to everyone until Premium can be bought. On that day, the pages that promise a free directory change too: pricing, FAQ, plan picker and `/opportunities`.
+- **O-4.** A listing a student has added to their goals stays there after Premium ends.
+
+### How listings are collected
+
+Based on the founder's scraper plan of 2026-11-27.
+
+| Step | What happens | Tool | Free limit | Expected use |
+|---|---|---|---|---|
+| 1. Find web pages | 15-20 searches a day for terms such as "lomba hukum", "PKPA", "webinar hukum" | Tavily | 1.000 credits a month | 450-600 |
+| 2. Find social posts | About 50 public hashtag posts a day | Apify | $5 a month | About $4 |
+| 3. Skip repeats | Links already seen are dropped before any AI is used | Database | - | - |
+| 4. Read pages | Open public pages, following each site's robots.txt | Simple page reader; a browser only when needed | - | Up to 150 pages |
+| 5. Structure | AI extracts title, category, organizer, deadline, link, summary and professions, 5 items at a time | Gemini Flash-Lite | See below | Up to 40 requests a day |
+| 6. Review | New finds wait for an admin, who approves, fixes or rejects them | `/admin` | - | Once a day |
+| 7. Close | Listings are hidden automatically after their deadline | Database | - | - |
+
+All of this runs once a day on GitHub Actions.
+
+**Changes to the original plan**
+
+- **S-1. Gemini Flash is no longer enough.** The plan assumed 250 free requests a day. Reports from October 2026 say 20 a day for Flash and 500 for Flash-Lite. The scraper uses Flash-Lite, and the limit must be confirmed in the team's own Google AI Studio.
+- **S-2. Instagram is a separate, optional source.** Instagram's terms forbid automated collection without permission, and using Apify does not change that. The founder chose to include it. It has its own off switch, never uses a Legit or personal Instagram account, and the feed must still work without it.
+- **S-3. Only event details are kept.** No posters, full captions, comments or personal profiles. Every listing links to the organizer's original page or post.
+- **S-4. The scraper gets a limited key.** It can only add items to the review queue. It cannot publish, or read student data. Keys are stored as GitHub secrets, because this repository is public.
+- **S-5. Failures are visible.** `/admin` shows the last successful run and how many items each source found. GitHub also switches off scheduled jobs in a public repository after 60 days without activity.
+
+**Review rules.** An admin cannot approve a listing without a real deadline and a working registration or source link. Repeats of the same event are grouped. Items asking for payment to a personal account are flagged.
+
+### Two-week trial, before anything is locked
+
+200 raw items a day will not become 200 listings, and nobody knows yet how many good ones there are. Run the scraper for two weeks and count approved listings.
+
+The feed is good enough to sell when **(proposed)**:
+
+- at least 40 open listings at any time
+- at least 5 new approved listings a week in each of the 5 clusters
+- at least 9 in 10 approved listings have the right deadline and link when checked by hand
+- the daily review takes 20 minutes or less
+
+If smaller professions such as Kurator or Diplomat have too few listings, their feed is filled from the nearest professions and says so.
+
+## 7. Diamond
 
 ### Now: interest list
 
@@ -188,18 +245,19 @@ No professionals are confirmed yet, so nothing is sold.
 
 **Diamond opens when** at least 3 professionals are confirmed **(proposed)**, their fee is known, the price is set, and there are rules for cancelling, rescheduling and no-shows.
 
-## 7. When Premium ends
+## 8. When Premium ends
 
 | | After Premium ends |
 |---|---|
 | Premium result | Still readable |
 | Career roadmap | Still readable, and steps can still be ticked |
 | Saved CV | Can still be downloaded and deleted |
+| Full opportunity feed | Back to 3 examples; saved goals stay |
 | Editing the CV | Locked |
 | Retaking the Premium test | Locked |
 | Tunas help assistant | Still available |
 
-## 8. Launch checks for Premium
+## 9. Launch checks for Premium
 
 The purchase button stays "Segera hadir" until all of these are done:
 
@@ -208,27 +266,30 @@ The purchase button stays "Segera hadir" until all of these are done:
 - [ ] 5-10 students have done the test and reported confusing sentences and how long it took.
 - [ ] A Midtrans payment works from checkout to active Premium, first in Sandbox and then in Production.
 - [ ] The help assistant has been tested with real questions, and its monthly AI cost is known.
+- [ ] The opportunity feed has passed its two-week trial, and the built-in sample listings with placeholder links are gone.
 - [ ] CV files have been checked in Word and as extracted text.
 
 **No accuracy claims.** Neither test has been tried on real students or practitioners yet. Until it has, Legit is described as a career exploration tool. The first real check is asking at least 5 practitioners per profession to take the tests, then counting how often their own profession comes out.
 
 **Known limit.** Your scoring document's simulation puts the best profession in the free top 3 about 72-75% of the time. For the other quarter or so, Premium cannot reach it, because it only chooses among those three. Improving the free scoring would help Premium directly.
 
-## 9. Build order
+## 10. Build order
 
 | Phase | What | Needs from the team |
 |---|---|---|
-| 1 | Free result with three equals | Nothing |
-| 2 | Premium test and result, with draft questions | Nothing to build; reviewers before launch |
-| 3 | Rename Pohon Pro to Premium, update pricing, remove the AI curriculum | Nothing |
-| 4 | Career roadmaps | Reviewers before launch |
-| 5 | CV builder | Nothing |
-| 6 | Turn Tunas into the help assistant | Contact for unanswered questions |
-| 7 | Diamond interest list | Nothing |
-| 8 | Review sheet for the experts | Names of 3-5 reviewers |
+| 1 | Scraper, review queue in `/admin`, profession tags. Then the two-week trial runs while the rest is built | Tavily, Apify and Google AI Studio keys; one person to review daily |
+| 2 | Free result with three equals | Nothing |
+| 3 | Premium test and result, with draft questions | Nothing to build; reviewers before launch |
+| 4 | Rename Pohon Pro to Premium, update pricing, remove the AI curriculum | Nothing |
+| 5 | Personal feed and the free limit | A passed trial |
+| 6 | Career roadmaps | Reviewers before launch |
+| 7 | CV builder | Nothing |
+| 8 | Turn Tunas into the help assistant | Contact for unanswered questions |
+| 9 | Diamond interest list | Nothing |
+| 10 | Review sheet for the experts | Names of 3-5 reviewers |
 | Later | Diamond booking | Professionals, price, cancellation rules |
 
-Phase 1 must not go live before phase 3. Otherwise the free page would offer a Premium test that Pohon Pro does not contain.
+Phase 2 must not go live before phase 4. Otherwise the free page would offer a Premium test that Pohon Pro does not contain.
 
 ## Not in this round
 
@@ -241,4 +302,5 @@ Phase 1 must not go live before phase 3. Otherwise the free page would offer a P
 
 1. Who are the 3-5 reviewers, and when can they start? This decides Premium's launch date.
 2. Can naufal share `bank-soal-tes-lanjutan.json` and `skoring-tes-lanjutan.js`, the two files the PDF mentions? Without them the question bank is copied from the PDF, which is slower and needs an extra check.
-3. What does a professional charge per 45-60 minute session? Diamond's price depends on it.
+3. Who reviews new listings every day, including weekends and exam periods?
+4. What does a professional charge per 45-60 minute session? Diamond's price depends on it.

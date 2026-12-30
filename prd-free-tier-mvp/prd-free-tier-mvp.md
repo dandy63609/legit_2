@@ -25,7 +25,7 @@ updated: "2026-12-03"
 - [Decisions](#decisions) - Logged v1.0, v1.1, and v1.2 product, scoring, and backend choices
 - [Open questions](#open-questions) - Remaining non-blocking questions (`OQ-1`)
 
-> **Planned change (2026-12-30, waiting for founder check):** [Premium and Diamond PRD](../prd-paid-tiers/prd-paid-tiers.md) replaces Pohon Pro and changes the free result to three equal professions. Once approved, it overrides `FR-7`, `FR-12` to `FR-14`, `RULE-3` and the related non-goals below.
+> **Planned change (2026-12-30, waiting for founder check):** [Premium and Diamond PRD](../prd-paid-tiers/prd-paid-tiers.md) replaces Pohon Pro and changes the free result to three equal professions. Once approved, it overrides `FR-7`, `FR-8`, `FR-12` to `FR-14`, `RULE-3` and the related non-goals below, including manual-only curation.
 
 ## Document purpose
 
