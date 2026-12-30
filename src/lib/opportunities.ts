@@ -1,4 +1,10 @@
-import type { Locale } from "@/types/legit";
+import type { BilingualText, Locale, OpportunityCategory } from "@/types/legit";
+
+export const CATEGORY_LABEL: Record<OpportunityCategory, BilingualText> = {
+  competition: { id: "Lomba", en: "Competition" },
+  certification: { id: "Sertifikasi", en: "Certification" },
+  event: { id: "Event", en: "Event" },
+};
 
 /** Whole days from `today` until `deadline` (both YYYY-MM-DD). */
 export const getDaysLeft = (deadline: string, today: string) =>

@@ -12,16 +12,11 @@ import { MatchCard, REPORT_CARD, StrengthsCard } from "@/components/report/Repor
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { useApp } from "@/context/AppContext";
-import { PARENT_CLUSTER_LABELS, TREE_MAP } from "@/data/trees";
-import { formatDate, getDaysLeft } from "@/lib/opportunities";
+import { PARENT_CLUSTER_LABELS } from "@/data/trees";
+import { CATEGORY_LABEL, formatDate, getDaysLeft } from "@/lib/opportunities";
+import { isOnPath, topThree } from "@/lib/topThree";
 import { getOpportunityImage } from "@/lib/treeImages";
 import type { BilingualText, OpportunityCategory, OpportunityListing } from "@/types/legit";
-
-const CATEGORY_LABEL: Record<OpportunityCategory, BilingualText> = {
-  competition: { id: "Lomba", en: "Competition" },
-  certification: { id: "Sertifikasi", en: "Certification" },
-  event: { id: "Event", en: "Event" },
-};
 
 const FILTERS: { id: OpportunityCategory | "all"; label: BilingualText }[] = [
   { id: "all", label: { id: "Semua", en: "All" } },
@@ -58,16 +53,19 @@ function DashboardPageInner() {
     window.scrollTo({ top: 0, behavior: "instant" });
   };
 
-  const tree = savedResult ? TREE_MAP[savedResult.primaryTreeId] : null;
+  /** One starting step for each of the three professions. */
+  const nextSteps = savedResult
+    ? topThree(savedResult).map(({ tree }) => ({ tree, tip: tree.careTips[locale][0] }))
+    : [];
 
-  /** Open listings: the student's own field first, then by deadline. */
+  /** Open listings: those that suit the student's three professions first, then by deadline. */
   const openOpportunities = useMemo(
     () =>
       opportunities
         .filter((op) => !op.isArchived && (!todayDate || op.deadline >= todayDate))
         .map((op) => ({
           ...op,
-          onPath: Boolean(savedResult && op.tracks.includes(savedResult.parentClusterId)),
+          onPath: Boolean(savedResult && isOnPath(op, savedResult)),
         }))
         .sort(
           (a, b) => Number(b.onPath) - Number(a.onPath) || a.deadline.localeCompare(b.deadline)
@@ -164,7 +162,7 @@ function DashboardPageInner() {
               </p>
             </header>
 
-            {savedResult && tree ? (
+            {savedResult ? (
               <>
                 <MatchCard
                   result={savedResult}
@@ -188,19 +186,24 @@ function DashboardPageInner() {
                       </h2>
                       <p className="text-body-sm text-light-on-surface-variant">
                         {isId
-                          ? `Untuk jalur ${tree.profession.id.toLowerCase()}`
-                          : `Towards ${tree.profession.en.toLowerCase()}`}
+                          ? "Satu langkah awal untuk tiap profesi"
+                          : "One first step for each profession"}
                       </p>
                     </div>
                     <ul className="flex flex-col gap-3">
-                      {tree.careTips[locale].map((tip) => {
+                      {nextSteps.map(({ tree, tip }) => {
                         const saved = todos.some((t) => t.title === tip);
                         return (
                           <li
-                            key={tip}
+                            key={tree.id}
                             className="flex items-center justify-between gap-4 rounded-md bg-light-surface-variant/60 px-4 py-3"
                           >
-                            <span className="text-body-md text-light-on-surface">{tip}</span>
+                            <span className="flex min-w-0 flex-col text-body-md text-light-on-surface">
+                              <span className="text-label-sm text-light-on-surface-variant">
+                                {tree.profession[locale]}
+                              </span>
+                              {tip}
+                            </span>
                             <button
                               type="button"
                               disabled={saved}
@@ -282,8 +285,8 @@ function DashboardPageInner() {
                 <p className="text-body-md text-light-on-surface-variant">
                   {savedResult
                     ? isId
-                      ? `Rumpun ${PARENT_CLUSTER_LABELS[savedResult.parentClusterId].id} tampil lebih dulu.`
-                      : `${PARENT_CLUSTER_LABELS[savedResult.parentClusterId].en} comes first.`
+                      ? "Yang sejalur dengan tiga profesimu tampil lebih dulu."
+                      : "The ones that suit your three professions come first."
                     : isId
                       ? "Selesaikan 45 skenario supaya yang sejalur denganmu tampil lebih dulu."
                       : "Finish the 45 scenarios to see the ones on your path first."}

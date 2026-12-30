@@ -3,7 +3,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
-import { TREE_MAP } from "@/data/trees";
 import type { Locale, QuizDraft, QuizResult, StudentUser } from "@/types/legit";
 
 export type DashboardTab = "summary" | "opportunities";
@@ -48,8 +47,6 @@ export function DashboardBanner({
     return () => observer.disconnect();
   }, []);
 
-  const primaryTree = savedResult ? TREE_MAP[savedResult.primaryTreeId] : null;
-  const primaryMatch = savedResult?.ranking[0]?.percentage;
   const draftCount = quizDraft ? Object.keys(quizDraft.answers).length : 0;
 
   const dateLabel = new Intl.DateTimeFormat(isId ? "id-ID" : "en-US", {
@@ -91,15 +88,17 @@ export function DashboardBanner({
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/45 px-3.5 py-1.5 text-xs font-medium text-white shadow-xs backdrop-blur-md">
                 <Icon name="forest" size={14} />
-                {primaryTree
-                  ? `${primaryTree.treeName[locale]} · ${primaryMatch ?? 0}%`
+                {savedResult
+                  ? isId
+                    ? "3 profesi terdekat"
+                    : "3 closest professions"
                   : isId
                     ? "Belum Ada Pohon"
                     : "No Tree Yet"}
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/45 px-3.5 py-1.5 text-xs font-medium text-white shadow-xs backdrop-blur-md">
                 <Icon name="eco" size={14} />
-                {primaryTree
+                {savedResult
                   ? isId
                     ? "Tahap Daun · 45/45 Selesai"
                     : "Leaves Stage · 45/45 Done"
@@ -185,7 +184,7 @@ export function DashboardBanner({
             className="mb-2.5 inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-tunas-cream px-4 py-2 text-xs font-semibold text-light-primary shadow-md transition-[transform,background-color] duration-120 hover:bg-white active:scale-[0.97]"
           >
             <span>
-              {draftCount > 0 && !primaryTree
+              {draftCount > 0 && !savedResult
                 ? isId
                   ? `Lanjutkan Kuesioner (${draftCount}/45)`
                   : `Continue Quiz (${draftCount}/45)`

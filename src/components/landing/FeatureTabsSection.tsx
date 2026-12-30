@@ -7,6 +7,7 @@ import { TREE_MAP } from "@/data/trees";
 import { Reveal } from "@/components/motion/Reveal";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { getDaysLeft } from "@/lib/opportunities";
+import { isOnPath } from "@/lib/topThree";
 import type { BilingualText, Locale } from "@/types/legit";
 
 const TREE = TREE_MAP[SAMPLE_RESULT.primaryTreeId];
@@ -17,8 +18,8 @@ const TABS: { id: string; icon: IconName; pro?: boolean; title: BilingualText; b
     icon: "workspace_premium",
     title: { id: "Peluang yang sejalur", en: "Opportunities on your path" },
     body: {
-      id: "Lomba, sertifikasi, dan event yang cocok dengan rumpun profesimu tampil lebih dulu.",
-      en: "Competitions, certifications, and events from your profession's field come first.",
+      id: "Lomba, sertifikasi, dan event yang sejalur dengan tiga profesimu tampil lebih dulu.",
+      en: "Competitions, certifications, and events that suit your three professions come first.",
     },
   },
   {
@@ -62,7 +63,7 @@ function Preview({ tab, locale }: { tab: string; locale: Locale }) {
   if (tab === "peluang") {
     const open = opportunities
       .filter((o) => !o.isArchived && (!todayDate || o.deadline >= todayDate))
-      .map((o) => ({ ...o, onPath: o.tracks.includes(TREE.parentCluster) }))
+      .map((o) => ({ ...o, onPath: isOnPath(o, SAMPLE_RESULT) }))
       .sort((a, b) => Number(b.onPath) - Number(a.onPath) || a.deadline.localeCompare(b.deadline))
       .slice(0, 3);
     return (

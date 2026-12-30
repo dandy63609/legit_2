@@ -1,12 +1,20 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { gridCell, SlidingThumb } from "@/components/motion/SlidingThumb";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
+import {
+  ExampleOpportunities,
+  PremiumOffer,
+  TopThreeList,
+  TreeMap,
+  TreeSwitch,
+} from "@/components/result/ResultParts";
+import { ClosenessTag } from "@/components/report/ReportCards";
 import { TreeVisual } from "@/components/ui/TreeVisual";
 import { useApp } from "@/context/AppContext";
 import {
@@ -14,26 +22,13 @@ import {
   PARENT_CLUSTER_LABELS,
   TREE_MAP,
 } from "@/data/trees";
-import { getOpportunityImage, TREE_IMAGE_MAP } from "@/lib/treeImages";
-import { EASE_TREE, EASE_UI, SPRING_TUNAS_POP } from "@/lib/motion";
+import { EASE_TREE, EASE_UI } from "@/lib/motion";
+import { pickExamples, topThree } from "@/lib/topThree";
 import type { TreeId } from "@/types/legit";
 
 type ReportTab = "ringkasan" | "pohon" | "peluang";
 
 const TAB_ORDER: ReportTab[] = ["ringkasan", "pohon", "peluang"];
-
-/** Says whether an opportunity belongs to the student's own career path. There is no score behind it. */
-function PathTag({ onPath, isId }: { onPath: boolean; isId: boolean }) {
-  return (
-    <span
-      className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold shadow-xs ${
-        onPath ? "bg-light-primary text-white" : "bg-light-surface text-light-on-surface"
-      }`}
-    >
-      {onPath ? (isId ? "Sejalur denganmu" : "On your path") : isId ? "Jalur lain" : "Another path"}
-    </span>
-  );
-}
 
 export default function ResultPage() {
   const router = useRouter();
@@ -55,85 +50,24 @@ export default function ResultPage() {
   const [showReplayLoading, setShowReplayLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<ReportTab>("ringkasan");
   const [expandAllDims, setExpandAllDims] = useState(false);
-  const [expandOtherTrees, setExpandOtherTrees] = useState(false);
   const [specimenTreeId, setSpecimenTreeId] = useState<TreeId | null>(null);
   const [copiedNotice, setCopiedNotice] = useState(false);
   const [retryingSync, setRetryingSync] = useState(false);
 
-  const desktopScoreRef = useRef<HTMLSpanElement | null>(null);
-  const mobileScoreRef = useRef<HTMLSpanElement | null>(null);
+  /** Which of the three professions the detail cards describe. */
+  const [focusTreeId, setFocusTreeId] = useState<TreeId | null>(null);
 
-  const primaryTree = savedResult ? TREE_MAP[savedResult.primaryTreeId] : null;
-  const primaryRank = savedResult?.ranking[0] ?? null;
-
-  // Signature Moment C: rAF Number Ticker mutating desktop & mobile score refs directly (0 React re-renders)
-  useEffect(() => {
-    if (!primaryRank || showReplayLoading) return;
-    const target = primaryRank.percentage;
-    const targets = [desktopScoreRef.current, mobileScoreRef.current].filter(
-      Boolean
-    ) as HTMLSpanElement[];
-    if (targets.length === 0) return;
-
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    if (prefersReduced) {
-      targets.forEach((el) => {
-        el.textContent = `${target}%`;
-      });
-      return;
-    }
-
-    targets.forEach((el) => {
-      el.textContent = "0%";
-    });
-
-    let rafId = 0;
-    const delayMs = 220;
-    const durationMs = 560;
-    const startTime = performance.now() + delayMs;
-
-    const tick = (now: number) => {
-      if (now < startTime) {
-        rafId = window.requestAnimationFrame(tick);
-        return;
-      }
-      const progress = Math.min((now - startTime) / durationMs, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      const currentVal = Math.round(eased * target);
-      targets.forEach((el) => {
-        el.textContent = `${currentVal}%`;
-      });
-      if (progress < 1) {
-        rafId = window.requestAnimationFrame(tick);
-      }
-    };
-
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
-  }, [primaryRank, revealKey, showReplayLoading]);
+  const top3 = useMemo(() => (savedResult ? topThree(savedResult) : []), [savedResult]);
 
   const sortedDimensions = useMemo(() => {
     if (!savedResult) return [];
     return [...savedResult.dimensionScores].sort((a, b) => b.score - a.score);
   }, [savedResult]);
 
-  const matchedOpportunities = useMemo(() => {
-    if (!savedResult) return [];
-    const today = todayDate || "2026-01-01";
-    const active = opportunities.filter(
-      (op) => !op.isArchived && op.deadline >= today
-    );
-    const sameCluster = active.filter((op) =>
-      op.tracks.includes(savedResult.parentClusterId)
-    );
-    const fallback = active.filter(
-      (op) => !op.tracks.includes(savedResult.parentClusterId)
-    );
-    return [...sameCluster, ...fallback].slice(0, 3);
-  }, [opportunities, savedResult, todayDate]);
+  const examples = useMemo(
+    () => (savedResult && todayDate ? pickExamples(opportunities, savedResult, todayDate) : []),
+    [opportunities, savedResult, todayDate]
+  );
 
   const triggerReplayReveal = () => {
     const prefersReduced =
@@ -151,13 +85,14 @@ export default function ResultPage() {
   };
 
   const handleCopySummary = async () => {
-    if (!savedResult || !primaryTree || !primaryRank) return;
+    if (!savedResult) return;
     const topDimNames = savedResult.topDimensions
       .map((code) => DIMENSION_LABELS[code][locale])
       .join(", ");
+    const professions = top3.map(({ tree }) => tree.profession[locale]).join(", ");
     const text = isId
-      ? `Pohon Karier Hukumku di Legit: ${primaryTree.treeName.id} — ${primaryTree.profession.id} (${primaryRank.percentage}% cocok).\n3 Kekuatan Utama: ${topDimNames}.\nCoba gratis di Legit (Pohon Karier Hukum Indonesia).`
-      : `My Legal Career Tree on Legit: ${primaryTree.treeName.en} — ${primaryTree.profession.en} (${primaryRank.percentage}% match).\nTop 3 Strengths: ${topDimNames}.\nTry it free on Legit.`;
+      ? `Tiga profesi hukum yang dekat denganku di Legit: ${professions}.\n3 kekuatan utama: ${topDimNames}.\nCoba gratis di Legit (Pohon Karier Hukum Indonesia).`
+      : `Three legal professions close to me on Legit: ${professions}.\nTop 3 strengths: ${topDimNames}.\nTry it free on Legit.`;
 
     try {
       await navigator.clipboard.writeText(text);
@@ -179,7 +114,7 @@ export default function ResultPage() {
   };
 
   // Empty state if user has not completed quiz yet
-  if (hydrated && (!savedResult || !primaryTree || !primaryRank)) {
+  if (hydrated && !savedResult) {
     return (
       <div className="legit-route-enter editorial-grid-bg flex min-h-screen flex-col items-center justify-center bg-tunas-cream px-4 py-12 text-center">
         <div className="w-full max-w-md rounded-3xl border border-light-outline-variant bg-white p-8 shadow-lg">
@@ -193,8 +128,8 @@ export default function ResultPage() {
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-light-on-surface-variant">
             {isId
-              ? "Selesaikan 45 skenario singkat (~12 menit) untuk melihat pohon utamamu, peta kecocokan 16 profesi hukum, dan peluang pilihan Tunas."
-              : "Complete the 45-scenario reflection (~12 min) to unlock your primary Career Tree, 16-profession fit map, and matched opportunities."}
+              ? "Selesaikan 45 skenario singkat (~12 menit) untuk melihat tiga profesi yang dekat denganmu, peta 16 profesi hukum, dan contoh peluang."
+              : "Complete the 45-scenario reflection (~12 min) to see the three professions close to you, the 16-profession map, and example opportunities."}
           </p>
           <div className="mt-6 flex flex-col gap-2.5">
             <Link
@@ -222,7 +157,7 @@ export default function ResultPage() {
     );
   }
 
-  if (!savedResult || !primaryTree || !primaryRank) {
+  if (!savedResult) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-tunas-cream text-sm text-light-on-surface-variant">
         {isId ? "Memuat laporan Pohon Karier..." : "Loading Career Tree report..."}
@@ -230,22 +165,16 @@ export default function ResultPage() {
     );
   }
 
-  const top3Trees = savedResult.ranking.slice(0, 3);
-  const other13Trees = savedResult.ranking.slice(3);
-  const highestOtherPct = other13Trees[0]?.percentage ?? 0;
-  const lowestOtherPct = other13Trees[other13Trees.length - 1]?.percentage ?? 0;
+  const focus = (top3.find(({ tree }) => tree.id === focusTreeId) ?? top3[0]).tree;
 
   const visibleDims = expandAllDims
     ? sortedDimensions
-    : sortedDimensions.slice(0, 3);
+    : sortedDimensions.slice(0, 5);
   const topDim = sortedDimensions[0];
   const topDimPct = topDim ? Math.round((topDim.score / 5) * 100) : 85;
-  const featuredOpp = matchedOpportunities[0] ?? null;
 
   const specimenTree = specimenTreeId ? TREE_MAP[specimenTreeId] : null;
-  const specimenRank = specimenTreeId
-    ? savedResult.ranking.find((r) => r.treeId === specimenTreeId)
-    : null;
+  const specimenCloseness = top3.find(({ tree }) => tree.id === specimenTreeId)?.closeness;
 
   return (
     <div className="legit-route-enter min-h-screen bg-light-background text-light-on-surface">
@@ -271,8 +200,8 @@ export default function ResultPage() {
                 </span>
                 <h2 className="mt-2 font-display text-[28px] font-semibold leading-tight text-light-on-surface sm:text-[36px]">
                   {isId
-                    ? "Karir yang paling cocok untukmu adalah..."
-                    : "Your closest legal career tree is..."}
+                    ? "Tiga profesi yang dekat denganmu adalah..."
+                    : "Three professions close to you are..."}
                 </h2>
               </div>
             </div>
@@ -281,13 +210,13 @@ export default function ResultPage() {
       </AnimatePresence>
 
       {/* =====================================================================
-          MOBILE LAYOUT (< md): Exact Stitch 06 Grounded-Root Botanical Broadsheet
+          MOBILE LAYOUT (< md): three equal professions, then the tabbed report
          ===================================================================== */}
       <div className="md:hidden">
-        {/* 1. Opening Fold: Grounded-Root Botanical Broadsheet */}
+        {/* 1. Opening Fold */}
         <section
           key={`mob-${revealKey}`}
-          className="editorial-grid-bg flex min-h-screen flex-col justify-between overflow-hidden border-b border-light-outline-variant bg-tunas-cream px-5 pb-0 pt-5"
+          className="editorial-grid-bg flex min-h-screen flex-col overflow-hidden border-b border-light-outline-variant bg-tunas-cream px-5 pt-5"
         >
           {/* Minimalist Masthead Top Bar */}
           <header className="flex items-center justify-between border-b border-light-on-surface/15 pb-3">
@@ -340,68 +269,34 @@ export default function ResultPage() {
             </div>
           ) : null}
 
-          {/* Broadsheet Editorial Copy & CTA (Left-aligned per Stitch Mobile 06) */}
-          <div className="flex flex-col gap-4 pb-4 pt-6">
-            <div className="flex items-baseline justify-between border-b border-light-outline-variant pb-2">
-              <span className="font-display text-xs text-light-on-surface-variant">
+          <div className="flex flex-1 flex-col justify-center gap-5 py-6">
+            <div className="flex flex-col gap-1.5">
+              <h1 className="font-display text-[32px] font-semibold leading-tight tracking-tight text-light-primary text-balance">
+                {isId ? "Tiga profesi yang dekat denganmu" : "Three professions close to you"}
+              </h1>
+              <p className="text-xs leading-relaxed text-light-on-surface-variant">
                 {isId
-                  ? "Karir yang paling cocok untukmu adalah..."
-                  : "Your best-fit legal career is..."}
-              </span>
-              <span
-                ref={mobileScoreRef}
-                className="font-mono text-base font-bold text-light-primary tabular-nums"
-              >
-                {primaryRank.percentage}%
-              </span>
+                  ? "Ketiganya setara. Urutannya mengikuti nomor pohon, bukan peringkat."
+                  : "All three stand as equals. The order follows the tree numbers, not a ranking."}
+              </p>
             </div>
 
             <motion.div
-              initial={{ opacity: 0, y: 8 }}
+              initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.28, delay: 0.14, ease: EASE_UI }}
-              className="flex flex-col gap-1"
+              transition={{ duration: 0.34, ease: EASE_TREE }}
             >
-              <div className="font-display text-[40px] font-semibold leading-none tracking-tight text-light-primary">
-                {primaryTree.treeName[locale]}
-              </div>
-              <h1 className="text-[22px] font-semibold text-light-on-surface">
-                {primaryTree.profession[locale]}
-              </h1>
-              <p className="pt-1 text-xs leading-relaxed text-light-on-surface-variant">
-                {primaryTree.meaning[locale]}
-              </p>
+              <TopThreeList entries={top3} onOpen={setSpecimenTreeId} locale={locale} />
             </motion.div>
 
-            <div className="flex items-center justify-between gap-3 border-t border-light-outline-variant pt-3">
-              <a
-                href="#penjelasan-pohon-mobile"
-                className="inline-flex items-center gap-1.5 rounded-full bg-light-primary px-5 py-2.5 text-xs font-semibold text-white shadow-xs"
-              >
-                <span>
-                  {isId ? "Lihat Statistik & Penjelasan" : "Explore Stats"}
-                </span>
-                <Icon name="arrow_downward" size={14} />
-              </a>
-              <span className="font-mono text-xs font-medium text-light-on-surface-variant tabular-nums">
-                {primaryTree.plateNumber} / 16
-              </span>
-            </div>
+            <a
+              href="#penjelasan-pohon-mobile"
+              className="inline-flex items-center gap-1.5 self-start rounded-full bg-light-primary px-5 py-2.5 text-xs font-semibold text-white shadow-xs"
+            >
+              <span>{isId ? "Lihat Statistik & Penjelasan" : "Explore Stats"}</span>
+              <Icon name="arrow_downward" size={14} />
+            </a>
           </div>
-
-          {/* Bottom Stage: Oversized Tree Anchored Flush to Bottom Edge */}
-          <motion.div
-            initial={{ opacity: 0, y: 24, scale: 0.94 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.42, ease: EASE_TREE }}
-            className="-mx-4 mt-auto flex items-end justify-center"
-          >
-            <img
-              src={TREE_IMAGE_MAP[primaryTree.id]}
-              alt={`${primaryTree.treeName[locale]} — ${primaryTree.profession[locale]}`}
-              className="-mb-10 h-auto w-[23rem] max-w-none object-contain object-bottom mix-blend-multiply"
-            />
-          </motion.div>
         </section>
 
         {/* 2. Mobile Below-the-Fold Tabbed Report */}
@@ -455,14 +350,20 @@ export default function ResultPage() {
                 transition={{ duration: 0.16, ease: EASE_UI }}
                 className="flex flex-col gap-4 rounded-xl border border-light-outline-variant bg-light-surface p-4"
               >
+                <TreeSwitch
+                  entries={top3}
+                  selected={focus.id}
+                  onSelect={setFocusTreeId}
+                  locale={locale}
+                />
                 <div className="flex flex-col gap-1">
                   <span className="text-xs font-semibold text-light-secondary">
                     {isId
-                      ? `Tentang ${primaryTree.treeName.id}`
-                      : `About ${primaryTree.treeName.en}`}
+                      ? `Tentang ${focus.treeName.id}`
+                      : `About ${focus.treeName.en}`}
                   </span>
                   <h2 className="font-display text-2xl font-semibold leading-snug text-light-on-surface">
-                    {primaryTree.oneLineRole[locale]}
+                    {focus.oneLineRole[locale]}
                   </h2>
                   <p className="pt-1 text-xs leading-relaxed text-light-on-surface-variant">
                     {isId
@@ -479,7 +380,7 @@ export default function ResultPage() {
                 <div className="flex flex-col gap-2 border-t border-light-outline-variant pt-3.5">
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-light-on-surface-variant">
-                      {isId ? "Dimensi Terdekat" : "Top Dimension"}
+                      {isId ? "Dimensi Terkuat" : "Top Dimension"}
                     </span>
                     <span className="font-mono font-bold text-light-primary tabular-nums">
                       {topDimPct}%
@@ -540,7 +441,7 @@ export default function ResultPage() {
                     {isId ? "Rekomendasi Karier Formal" : "Formal Career Path"}
                   </span>
                   <div className="flex flex-wrap gap-1.5">
-                    {primaryTree.careerPath[locale].map((step) => (
+                    {focus.careerPath[locale].map((step) => (
                       <span
                         key={step}
                         className="rounded-full bg-tunas-cream px-3 py-1 text-[11px] font-medium text-light-on-surface"
@@ -561,123 +462,9 @@ export default function ResultPage() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
                 transition={{ duration: 0.16, ease: EASE_UI }}
-                className="flex flex-col gap-3 rounded-xl border border-light-outline-variant bg-light-surface p-4"
+                className="flex flex-col gap-4"
               >
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-light-on-surface-variant">
-                    {isId ? "3 Pohon Terdekat" : "Top 3 Closest Trees"}
-                  </span>
-                  <span className="font-semibold text-light-primary">
-                    {isId ? "Kecocokan" : "Match"}
-                  </span>
-                </div>
-
-                <div className="divide-y divide-light-outline-variant">
-                  {top3Trees.map((entry, idx) => {
-                    const t = TREE_MAP[entry.treeId];
-                    return (
-                      <button
-                        key={entry.treeId}
-                        type="button"
-                        onClick={() => setSpecimenTreeId(entry.treeId)}
-                        className="flex w-full items-center justify-between gap-3 py-3 text-left"
-                      >
-                        <div className="flex min-w-0 items-center gap-3">
-                          <img
-                            src={TREE_IMAGE_MAP[t.id]}
-                            alt={t.treeName[locale]}
-                            className="h-10 w-10 shrink-0 rounded-lg border border-light-outline-variant bg-tunas-cream object-cover"
-                          />
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold text-light-on-surface">
-                              #{idx + 1} {t.treeName[locale]}
-                            </p>
-                            <p className="truncate text-xs text-light-on-surface-variant">
-                              {t.profession[locale]}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="flex w-16 shrink-0 flex-col items-end gap-1">
-                          <span
-                            className={`font-mono text-xs font-bold tabular-nums ${
-                              idx === 0
-                                ? "text-light-primary"
-                                : "text-light-on-surface"
-                            }`}
-                          >
-                            {entry.percentage}%
-                          </span>
-                          <div className="h-1 w-full overflow-hidden rounded-full bg-light-surface-container">
-                            <div
-                              className={`h-full w-full origin-left rounded-full ${
-                                idx === 0
-                                  ? "bg-light-primary"
-                                  : idx === 1
-                                    ? "bg-light-primary/70"
-                                    : "bg-light-primary/50"
-                              }`}
-                              style={{ transform: `scaleX(${entry.percentage / 100})` }}
-                            />
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Collapsible 13 Remaining Trees */}
-                <div className="rounded-lg border border-light-outline-variant bg-light-surface-container-low p-3">
-                  <button
-                    type="button"
-                    aria-expanded={expandOtherTrees}
-                    onClick={() => setExpandOtherTrees((v) => !v)}
-                    className="flex w-full items-center justify-between text-left"
-                  >
-                    <span className="text-xs font-semibold text-light-on-surface">
-                      {isId
-                        ? `Lihat 13 pohon lainnya (${highestOtherPct}% → ${lowestOtherPct}%)`
-                        : `Remaining 13 trees (${highestOtherPct}% → ${lowestOtherPct}%)`}
-                    </span>
-                    <span
-                      className={`transition-transform duration-160 ${
-                        expandOtherTrees ? "rotate-180" : ""
-                      }`}
-                    >
-                      <Icon name="expand_more" size={18} />
-                    </span>
-                  </button>
-
-                  <div
-                    className="legit-accordion"
-                    data-open={expandOtherTrees ? "true" : "false"}
-                  >
-                    <div>
-                      <div className="mt-2.5 flex flex-col gap-1.5 border-t border-light-outline-variant pt-2.5">
-                        {other13Trees.map((entry, idx) => {
-                          const t = TREE_MAP[entry.treeId];
-                          return (
-                            <button
-                              key={entry.treeId}
-                              type="button"
-                              onClick={() => setSpecimenTreeId(entry.treeId)}
-                              className="flex items-center justify-between py-1 text-left text-xs"
-                            >
-                              <span className="truncate text-light-on-surface">
-                                {idx + 4}. {t.treeName[locale].replace(/^Pohon\s+/i, "")} ·{" "}
-                                <span className="text-light-on-surface-variant">
-                                  {t.shortHubLabel[locale]}
-                                </span>
-                              </span>
-                              <span className="font-mono font-semibold tabular-nums">
-                                {entry.percentage}%
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                <TreeMap entries={top3} onOpen={setSpecimenTreeId} locale={locale} />
               </motion.div>
             ) : null}
 
@@ -702,6 +489,13 @@ export default function ResultPage() {
                     </span>
                   </div>
 
+                  <TreeSwitch
+                    entries={top3}
+                    selected={focus.id}
+                    onSelect={setFocusTreeId}
+                    locale={locale}
+                  />
+
                   <div className="flex items-start gap-3">
                     <span className="shrink-0 pt-0.5 font-mono text-xs font-bold text-light-primary tabular-nums">
                       01
@@ -711,7 +505,7 @@ export default function ResultPage() {
                         {isId ? "Perlu Diasah Lebih Tajam" : "Watch-Outs"}
                       </h3>
                       <p className="mt-1 text-xs leading-relaxed text-light-on-surface-variant">
-                        {primaryTree.watchOuts[locale].join(" · ")}
+                        {focus.watchOuts[locale].join(" · ")}
                       </p>
                     </div>
                   </div>
@@ -725,70 +519,18 @@ export default function ResultPage() {
                         {isId ? "Perlu Ditumbuhkan" : "Care Tips"}
                       </h3>
                       <p className="mt-1 text-xs leading-relaxed text-light-on-surface-variant">
-                        {primaryTree.careTips[locale].join(" · ")}
+                        {focus.careTips[locale].join(" · ")}
                       </p>
                     </div>
                   </div>
                 </div>
 
-                {/* Connected Event Card with Static Frosted Blurry Overlap CTA */}
-                {featuredOpp ? (
-                  <article className="relative flex flex-col overflow-hidden rounded-3xl border border-light-outline-variant bg-light-surface shadow-xs">
-                    <div className="relative h-40 w-full overflow-hidden bg-tunas-cream">
-                      <img
-                        src={getOpportunityImage(featuredOpp.category, 0)}
-                        alt={featuredOpp.title[locale]}
-                        className="h-full w-full object-cover object-center"
-                      />
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-light-surface via-light-surface/75 to-transparent"
-                      />
-                      <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-1.5">
-                        <span className="inline-flex items-center rounded-full border border-white/20 bg-light-on-surface/85 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-md">
-                          {featuredOpp.category === "competition"
-                            ? "Lomba"
-                            : featuredOpp.category === "certification"
-                              ? "Sertifikasi"
-                              : "Event"}
-                        </span>
-                        <PathTag
-                          onPath={featuredOpp.tracks.includes(savedResult.parentClusterId)}
-                          isId={isId}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col gap-1.5 bg-light-surface px-5 pb-16 pt-1">
-                      <h3 className="font-display text-lg font-semibold leading-snug text-light-on-surface">
-                        {featuredOpp.title[locale]}
-                      </h3>
-                      <p className="text-xs text-light-on-surface-variant">
-                        {isId ? "Tenggat" : "Due"} {featuredOpp.deadline} ·{" "}
-                        {featuredOpp.organizer}
-                      </p>
-                      <p className="line-clamp-2 text-xs text-light-on-surface-variant/85">
-                        {featuredOpp.summary[locale]}
-                      </p>
-                    </div>
-
-                    {/* Static Blurry Overlap CTA Band */}
-                    <div className="absolute inset-x-0 bottom-0 flex items-center justify-center bg-gradient-to-t from-light-surface via-light-surface/85 to-transparent px-5 pb-4 pt-10 backdrop-blur-[3px]">
-                      <Link
-                        href="/dashboard?tab=peluang"
-                        className="inline-flex items-center justify-center gap-1.5 rounded-full border border-white/30 bg-light-primary/95 px-5 py-2.5 text-xs font-semibold text-white shadow-md backdrop-blur-md"
-                      >
-                        <span>
-                          {isId ? "Lihat Selengkapnya" : "Explore More"}
-                        </span>
-                        <Icon name="arrow_forward" size={14} />
-                      </Link>
-                    </div>
-                  </article>
-                ) : null}
+                <ExampleOpportunities examples={examples} locale={locale} />
               </motion.div>
             ) : null}
           </AnimatePresence>
+
+          <PremiumOffer locale={locale} />
 
           {/* Stacked Full-Width Action Buttons (Exact Stitch Mobile 06) */}
           <div className="flex flex-col gap-2.5 pt-1">
@@ -834,10 +576,10 @@ export default function ResultPage() {
       </div>
 
       {/* =====================================================================
-          DESKTOP LAYOUT (>= md): Exact Stitch 06 v2 Centered Botanical Medallion
+          DESKTOP LAYOUT (>= md): three equal professions, then the tabbed report
          ===================================================================== */}
       <div className="hidden md:block">
-        {/* 1. Opening Fold: Centered Botanical Medallion */}
+        {/* 1. Opening Fold */}
         <section className="editorial-grid-bg flex flex-col justify-between border-b border-light-outline-variant bg-tunas-cream px-8 pb-12 pt-6 lg:px-12">
           <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 border-b border-light-on-surface/15 pb-4">
             <Link href="/dashboard" className="inline-flex items-center gap-2.5">
@@ -906,76 +648,37 @@ export default function ResultPage() {
             </div>
           ) : null}
 
-          {/* Centered Botanical Medallion Reveal Stage */}
           <div
             key={`desk-${revealKey}`}
-            className="mx-auto flex w-full max-w-2xl flex-col items-center pb-4 pt-10 text-center"
+            className="mx-auto flex w-full max-w-5xl flex-col items-center gap-8 pb-4 pt-10"
           >
-            <span className="font-mono text-xs uppercase tracking-widest text-light-on-surface-variant">
-              {isId ? "Karir paling cocok untukmu" : "Your best-fit legal career"}
-            </span>
-
-            <div className="relative my-6 flex flex-col items-center justify-center">
-              <motion.div
-                initial={{ opacity: 0, scale: 0.86 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.34, ease: EASE_TREE }}
-                className="flex h-72 w-72 items-center justify-center overflow-hidden rounded-full border border-light-outline-variant bg-light-surface p-6 shadow-xs"
-              >
-                <img
-                  src={TREE_IMAGE_MAP[primaryTree.id]}
-                  alt={`${primaryTree.treeName[locale]} — ${primaryTree.profession[locale]}`}
-                  className="h-full w-full object-contain"
-                />
-              </motion.div>
-
-              <motion.div
-                initial={{ opacity: 0, scale: 0.78, y: 8 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                transition={{ ...SPRING_TUNAS_POP, delay: 0.2 }}
-                className="-mt-4 inline-flex items-center gap-2.5 rounded-full border border-light-surface bg-light-primary px-5 py-2 text-white shadow-md"
-              >
-                <span className="font-mono text-sm font-bold tabular-nums">
-                  <span ref={desktopScoreRef}>{primaryRank.percentage}%</span>{" "}
-                  {isId ? "Cocok" : "Match"}
-                </span>
-                <span className="opacity-50">·</span>
-                <span className="font-mono text-xs tabular-nums">
-                  {primaryTree.plateNumber} / 16 {isId ? "Pohon" : "Trees"}
-                </span>
-              </motion.div>
+            <div className="flex flex-col items-center gap-2 text-center">
+              <h1 className="font-display text-[44px] font-semibold leading-tight tracking-tight text-light-primary text-balance">
+                {isId ? "Tiga profesi yang dekat denganmu" : "Three professions close to you"}
+              </h1>
+              <p className="text-base text-light-on-surface-variant">
+                {isId
+                  ? "Ketiganya setara. Urutannya mengikuti nomor pohon, bukan peringkat."
+                  : "All three stand as equals. The order follows the tree numbers, not a ranking."}
+              </p>
             </div>
 
             <motion.div
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.28, delay: 0.28, ease: EASE_UI }}
-              className="flex flex-col items-center gap-1.5 text-center"
+              transition={{ duration: 0.34, ease: EASE_TREE }}
+              className="w-full"
             >
-              <div className="font-display text-[54px] font-semibold leading-none tracking-tight text-light-primary">
-                {primaryTree.treeName[locale]}
-              </div>
-              <h1 className="text-[26px] font-semibold text-light-on-surface">
-                {primaryTree.profession[locale]}
-              </h1>
-              <p className="max-w-lg pt-1 text-base leading-relaxed text-light-on-surface-variant">
-                {primaryTree.meaning[locale]}
-              </p>
-
-              <div className="pt-5">
-                <a
-                  href="#laporan-ringkas"
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-light-primary px-7 py-3 text-sm font-semibold text-white shadow-xs transition-[scale,background-color] duration-120 hover:bg-light-primary-container active:scale-[0.98]"
-                >
-                  <span>
-                    {isId
-                      ? "Lihat Statistik & Penjelasan"
-                      : "Explore Stats & Breakdown"}
-                  </span>
-                  <Icon name="arrow_downward" size={15} />
-                </a>
-              </div>
+              <TopThreeList entries={top3} onOpen={setSpecimenTreeId} locale={locale} />
             </motion.div>
+
+            <a
+              href="#laporan-ringkas"
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-light-primary px-7 py-3 text-sm font-semibold text-white shadow-xs transition-[scale,background-color] duration-120 hover:bg-light-primary-container active:scale-[0.98]"
+            >
+              <span>{isId ? "Lihat Statistik & Penjelasan" : "Explore Stats & Breakdown"}</span>
+              <Icon name="arrow_downward" size={15} />
+            </a>
           </div>
         </section>
 
@@ -1046,25 +749,31 @@ export default function ResultPage() {
                 className="grid grid-cols-12 items-stretch gap-6"
               >
                 <div className="col-span-6 flex flex-col justify-between gap-6 rounded-2xl border border-light-outline-variant bg-light-surface p-6">
+                  <TreeSwitch
+                    entries={top3}
+                    selected={focus.id}
+                    onSelect={setFocusTreeId}
+                    locale={locale}
+                  />
                   <div className="flex flex-col gap-2">
                     <span className="text-xs font-semibold text-light-secondary">
                       {isId
-                        ? `Tentang ${primaryTree.treeName.id}`
-                        : `About ${primaryTree.treeName.en}`}
+                        ? `Tentang ${focus.treeName.id}`
+                        : `About ${focus.treeName.en}`}
                     </span>
                     <h2 className="font-display text-[26px] font-semibold leading-snug text-light-on-surface">
-                      {primaryTree.oneLineRole[locale]}
+                      {focus.oneLineRole[locale]}
                     </h2>
                     <p className="pt-1 text-sm leading-relaxed text-light-on-surface-variant">
                       {isId
                         ? `Dari 45 skenario, jawabanmu paling kuat menonjolkan ${savedResult.topDimensions
                             .map((d) => DIMENSION_LABELS[d].id)
-                            .join(", ")}. Kekuatan utama: ${primaryTree.strengths.id.join(
+                            .join(", ")}. Kekuatan utama: ${focus.strengths.id.join(
                             "; "
                           )}.`
                         : `Across 45 scenarios, your responses most strongly reflected ${savedResult.topDimensions
                             .map((d) => DIMENSION_LABELS[d].en)
-                            .join(", ")}. Core strengths: ${primaryTree.strengths.en.join(
+                            .join(", ")}. Core strengths: ${focus.strengths.en.join(
                             "; "
                           )}.`}
                     </p>
@@ -1075,7 +784,7 @@ export default function ResultPage() {
                       {isId ? "Jalur Karier Formal" : "Formal Career Path"}
                     </span>
                     <div className="flex flex-wrap gap-2 pt-1">
-                      {primaryTree.careerPath[locale].map((step) => (
+                      {focus.careerPath[locale].map((step) => (
                         <span
                           key={step}
                           className="rounded-full border border-light-outline-variant bg-tunas-cream px-3 py-1 text-xs font-medium text-light-on-surface"
@@ -1090,11 +799,7 @@ export default function ResultPage() {
                 <div className="col-span-6 flex flex-col justify-between gap-5 rounded-2xl border border-light-outline-variant bg-tunas-cream p-6">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-light-primary">
-                      {isId ? "Dimensi Terdekat" : "Top Dimensions"} ·{" "}
-                      {PARENT_CLUSTER_LABELS[primaryTree.parentCluster][locale]}
-                    </span>
-                    <span className="font-mono text-sm font-bold text-light-primary tabular-nums">
-                      {topDimPct}%
+                      {isId ? "Dimensi Terkuat" : "Top Dimensions"}
                     </span>
                   </div>
 
@@ -1143,8 +848,8 @@ export default function ResultPage() {
                   >
                     {expandAllDims
                       ? isId
-                        ? "Tampilkan 3 dimensi teratas ↑"
-                        : "Show top 3 dimensions ↑"
+                        ? "Tampilkan 5 dimensi teratas ↑"
+                        : "Show top 5 dimensions ↑"
                       : isId
                         ? "Lihat semua 12 dimensi →"
                         : "View all 12 dimensions →"}
@@ -1163,110 +868,7 @@ export default function ResultPage() {
                 transition={{ duration: 0.16, ease: EASE_UI }}
                 className="flex flex-col gap-4"
               >
-                <div className="grid grid-cols-3 items-stretch gap-4">
-                  {top3Trees.map((entry, idx) => {
-                    const t = TREE_MAP[entry.treeId];
-                    return (
-                      <button
-                        key={entry.treeId}
-                        type="button"
-                        onClick={() => setSpecimenTreeId(entry.treeId)}
-                        className={`flex items-center gap-4 rounded-xl bg-light-surface p-4 text-left transition-[translate,border-color] duration-120 hover:-translate-y-0.5 ${
-                          idx === 0
-                            ? "border-2 border-light-primary"
-                            : "border border-light-outline-variant hover:border-light-primary/60"
-                        }`}
-                      >
-                        <img
-                          src={TREE_IMAGE_MAP[t.id]}
-                          alt={t.treeName[locale]}
-                          className="h-16 w-16 shrink-0 rounded-lg border border-light-outline-variant bg-tunas-cream object-cover"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <span
-                              className={`text-xs font-semibold ${
-                                idx === 0
-                                  ? "text-light-primary"
-                                  : "text-light-on-surface-variant"
-                              }`}
-                            >
-                              #{idx + 1} {isId ? "Terdekat" : "Closest"}
-                            </span>
-                            <span
-                              className={`font-mono text-xs font-bold tabular-nums ${
-                                idx === 0
-                                  ? "text-light-primary"
-                                  : "text-light-on-surface"
-                              }`}
-                            >
-                              {entry.percentage}%
-                            </span>
-                          </div>
-                          <h3 className="mt-0.5 truncate text-base font-semibold text-light-on-surface">
-                            {t.treeName[locale]}
-                          </h3>
-                          <p className="truncate text-xs text-light-on-surface-variant">
-                            {t.profession[locale]}
-                          </p>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="rounded-xl border border-light-outline-variant bg-light-surface-container-low p-4">
-                  <button
-                    type="button"
-                    aria-expanded={expandOtherTrees}
-                    onClick={() => setExpandOtherTrees((v) => !v)}
-                    className="flex w-full items-center justify-between text-left"
-                  >
-                    <span className="text-xs font-semibold text-light-on-surface">
-                      {isId
-                        ? `Lihat 13 pohon lainnya (${highestOtherPct}% → ${lowestOtherPct}%)`
-                        : `View remaining 13 trees (${highestOtherPct}% → ${lowestOtherPct}%)`}
-                    </span>
-                    <span
-                      className={`transition-transform duration-160 ${
-                        expandOtherTrees ? "rotate-180" : ""
-                      }`}
-                    >
-                      <Icon name="expand_more" size={18} />
-                    </span>
-                  </button>
-
-                  <div
-                    className="legit-accordion"
-                    data-open={expandOtherTrees ? "true" : "false"}
-                  >
-                    <div>
-                      <div className="mt-3 grid grid-cols-3 gap-x-8 gap-y-2 border-t border-light-outline-variant pt-4">
-                        {other13Trees.map((entry, idx) => {
-                          const t = TREE_MAP[entry.treeId];
-                          return (
-                            <button
-                              key={entry.treeId}
-                              type="button"
-                              onClick={() => setSpecimenTreeId(entry.treeId)}
-                              className="flex items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs transition-[background-color] duration-120 hover:bg-white"
-                            >
-                              <span className="truncate text-light-on-surface">
-                                {idx + 4}. {t.treeName[locale].replace(/^Pohon\s+/i, "")} ·{" "}
-                                <span className="text-light-on-surface-variant">
-                                  {t.shortHubLabel[locale]}
-                                </span>
-                              </span>
-                              <span className="font-mono font-semibold text-light-on-surface tabular-nums">
-                                {entry.percentage}%
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                <TreeMap entries={top3} onOpen={setSpecimenTreeId} locale={locale} />
               </motion.section>
             ) : null}
 
@@ -1280,6 +882,14 @@ export default function ResultPage() {
                 transition={{ duration: 0.16, ease: EASE_UI }}
                 className="flex flex-col gap-6"
               >
+                <div className="max-w-md">
+                  <TreeSwitch
+                    entries={top3}
+                    selected={focus.id}
+                    onSelect={setFocusTreeId}
+                    locale={locale}
+                  />
+                </div>
                 <div className="grid grid-cols-2 gap-4">
                   <article className="flex items-start gap-3 rounded-xl bg-light-tertiary-container p-5 text-light-on-tertiary-container">
                     <Icon name="bolt" size={18} className="mt-0.5 shrink-0" />
@@ -1288,7 +898,7 @@ export default function ResultPage() {
                         {isId ? "Perlu Diasah" : "Watch-Outs"}
                       </h3>
                       <p className="pt-1 text-xs leading-relaxed">
-                        {primaryTree.watchOuts[locale].join(" · ")}
+                        {focus.watchOuts[locale].join(" · ")}
                       </p>
                     </div>
                   </article>
@@ -1303,78 +913,18 @@ export default function ResultPage() {
                         {isId ? "Perlu Ditumbuhkan" : "Care Tips"}
                       </h3>
                       <p className="pt-1 text-xs leading-relaxed">
-                        {primaryTree.careTips[locale].join(" · ")}
+                        {focus.careTips[locale].join(" · ")}
                       </p>
                     </div>
                   </article>
                 </div>
 
-                <p className="text-sm text-light-on-surface-variant">
-                  {isId
-                    ? `Rumpun ${PARENT_CLUSTER_LABELS[savedResult.parentClusterId].id} tampil lebih dulu.`
-                    : `${PARENT_CLUSTER_LABELS[savedResult.parentClusterId].en} comes first.`}
-                </p>
-
-                <div className="relative overflow-hidden rounded-3xl">
-                  <div className="grid grid-cols-3 items-stretch gap-4">
-                    {matchedOpportunities.map((op, idx) => (
-                        <article
-                          key={op.id}
-                          className="flex flex-col overflow-hidden rounded-3xl border border-light-outline-variant bg-light-surface shadow-xs"
-                        >
-                          <div className="relative h-40 w-full overflow-hidden bg-tunas-cream">
-                            <img
-                              src={getOpportunityImage(op.category, idx)}
-                              alt={op.title[locale]}
-                              className="h-full w-full object-cover object-center"
-                            />
-                            <div
-                              aria-hidden="true"
-                              className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-light-surface via-light-surface/75 to-transparent"
-                            />
-                            <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-1.5">
-                              <span className="inline-flex items-center rounded-full border border-white/20 bg-light-on-surface/85 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-md">
-                                {op.category === "competition"
-                                  ? "Lomba"
-                                  : op.category === "certification"
-                                    ? "Sertifikasi"
-                                    : "Event"}
-                              </span>
-                              <PathTag
-                                onPath={op.tracks.includes(savedResult.parentClusterId)}
-                                isId={isId}
-                              />
-                            </div>
-                          </div>
-
-                          <div className="flex flex-1 flex-col gap-1.5 bg-light-surface px-5 pb-16 pt-1">
-                            <h3 className="font-display text-[19px] font-semibold leading-snug text-light-on-surface">
-                              {op.title[locale]}
-                            </h3>
-                            <p className="text-xs text-light-on-surface-variant">
-                              {isId ? "Tenggat" : "Due"} {op.deadline} · {op.organizer}
-                            </p>
-                            <p className="line-clamp-2 text-xs text-light-on-surface-variant/85">
-                              {op.summary[locale]}
-                            </p>
-                          </div>
-                        </article>
-                    ))}
-                  </div>
-
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center bg-gradient-to-t from-light-background via-light-background/90 to-transparent px-6 pb-5 pt-14 backdrop-blur-[3px]">
-                    <Link
-                      href="/dashboard?tab=peluang"
-                      className="pointer-events-auto inline-flex items-center justify-center gap-2 rounded-full border border-white/30 bg-light-primary/95 px-6 py-3 text-sm font-semibold text-white shadow-md backdrop-blur-md transition-[background-color] duration-120 hover:bg-light-primary-container"
-                    >
-                      <span>{isId ? "Lihat Selengkapnya" : "Explore All in Dashboard"}</span>
-                      <Icon name="arrow_forward" size={15} />
-                    </Link>
-                  </div>
-                </div>
+                <ExampleOpportunities examples={examples} locale={locale} />
               </motion.section>
             ) : null}
           </AnimatePresence>
+
+          <PremiumOffer locale={locale} />
 
           <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-light-outline-variant pt-5 text-xs text-light-on-surface-variant">
             <span>
@@ -1398,12 +948,6 @@ export default function ResultPage() {
                     : "Copy Summary"}
               </button>
               <Link
-                href="/pro"
-                className="inline-flex items-center gap-1.5 rounded-full border border-light-outline-variant bg-white px-4 py-1.5 text-xs font-medium text-light-on-surface hover:bg-light-surface-container-low"
-              >
-                {isId ? "Kurikulum Pohon Pro" : "Pohon Pro Curriculum"}
-              </Link>
-              <Link
                 href="/dashboard"
                 className="inline-flex items-center gap-1.5 rounded-full bg-light-primary px-4 py-1.5 text-xs font-semibold text-white hover:bg-light-primary-container"
               >
@@ -1423,7 +967,7 @@ export default function ResultPage() {
           specimenTree
             ? `#${specimenTree.plateNumber} · ${
                 PARENT_CLUSTER_LABELS[specimenTree.parentCluster][locale]
-              }${specimenRank ? ` · ${specimenRank.percentage}%` : ""}`
+              }`
             : undefined
         }
         title={specimenTree?.treeName[locale]}
@@ -1439,7 +983,8 @@ export default function ResultPage() {
                 sizeClass="h-24 w-24 shrink-0"
               />
               <div>
-                <p className="text-sm font-semibold text-light-primary">
+                {specimenCloseness ? <ClosenessTag label={specimenCloseness[locale]} /> : null}
+                <p className="mt-1 text-sm font-semibold text-light-primary">
                   {specimenTree.profession[locale]}
                 </p>
                 <p className="font-serif-accent text-xs italic text-light-outline">

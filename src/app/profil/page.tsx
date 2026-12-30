@@ -8,8 +8,6 @@ import { Icon } from "@/components/ui/Icon";
 import { CampusCombobox } from "@/components/ui/CampusCombobox";
 import { Modal } from "@/components/ui/Modal";
 import { useApp } from "@/context/AppContext";
-import { TREE_MAP } from "@/data/trees";
-import { TREE_IMAGE_MAP } from "@/lib/treeImages";
 import { EASE_UI } from "@/lib/motion";
 import type { DeviceProfileEntry } from "@/lib/localExtras";
 
@@ -248,9 +246,7 @@ export default function ProfilPage() {
             <div className="grid w-full grid-cols-2 items-stretch gap-3.5 sm:grid-cols-3 sm:gap-5">
               {deviceProfiles.map((profile, idx) => {
                 const isActive = currentUser?.id === profile.id;
-                const tree = profile.primaryTreeId
-                  ? TREE_MAP[profile.primaryTreeId]
-                  : null;
+                const hasResult = Boolean(profile.primaryTreeId);
                 const isOddLastOnMobile =
                   deviceProfiles.length % 2 === 1 &&
                   idx === deviceProfiles.length - 1;
@@ -282,11 +278,7 @@ export default function ProfilPage() {
                     >
                       <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-light-outline-variant bg-tunas-cream sm:h-20 sm:w-20">
                         <img
-                          src={
-                            tree
-                              ? TREE_IMAGE_MAP[tree.id]
-                              : "/images/tunas-avatar.png"
-                          }
+                          src="/images/tunas-avatar.png"
                           alt={profile.name}
                           className="h-full w-full object-cover"
                         />
@@ -308,8 +300,10 @@ export default function ProfilPage() {
                             : "bg-light-surface-variant text-light-on-surface-variant"
                         }`}
                       >
-                        {tree
-                          ? tree.treeName[locale]
+                        {hasResult
+                          ? isId
+                            ? "Tes selesai"
+                            : "Test done"
                           : isActive
                             ? isId
                               ? "Profil Aktif"

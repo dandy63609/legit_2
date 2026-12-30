@@ -441,8 +441,8 @@ function QuizPageInner() {
               </h1>
               <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-light-on-surface-variant sm:text-base">
                 {isId
-                  ? "Tidak ada jawaban benar atau salah. Pilih respons yang paling terasa natural bagimu—setiap pilihan menumbuhkan benihmu menuju salah satu dari 16 Pohon Karier Hukum Indonesia."
-                  : "There are no right or wrong answers. Pick the response that feels most natural to you—each choice shapes your seed into one of 16 Indonesian Legal Career Trees."}
+                  ? "Tidak ada jawaban benar atau salah. Pilih respons yang paling terasa natural bagimu—setiap pilihan mendekatkanmu ke tiga dari 16 Pohon Karier Hukum Indonesia."
+                  : "There are no right or wrong answers. Pick the response that feels most natural to you—each choice brings you closer to three of the 16 Indonesian Legal Career Trees."}
               </p>
 
               {/* 3 Seasons Preview */}
