@@ -279,7 +279,7 @@ The purchase button stays "Segera hadir" until all of these are done:
 |---|---|---|
 | 1 | Scraper, review queue in `/admin`, profession tags. **Built; setup steps in `scripts/scraper/README.md`.** Then the two-week trial runs while the rest is built | Tavily, Apify and Google AI Studio keys; one person to review daily |
 | 2 | Free result with three equals. **Built, not published;** the Premium offer reads "Segera hadir" until payments open. | Nothing |
-| 3 | Premium test and result, with draft questions. **Built, not published;** only admins can open it (`/premium`). Needs migration `007` and the `premium-result` function on the live project. Questions are in `src/data/premium/`; set `PREMIUM_REVIEWED` there after the review. | Nothing to build; reviewers before launch |
+| 3 | Premium test and result, with draft questions. **Built, not published;** only admins can open it (`/premium`). Migration `007` and the `premium-result` function are live. Questions are in `src/data/premium/`; set `PREMIUM_REVIEWED` there after the review. | Nothing to build; reviewers before launch |
 | 4 | Rename Pohon Pro to Premium, update pricing, remove the AI curriculum | Nothing |
 | 5 | Personal feed and the free limit | A passed trial |
 | 6 | Career roadmaps | Reviewers before launch |
