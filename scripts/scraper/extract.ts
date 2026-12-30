@@ -32,14 +32,15 @@ Fields:
 - summary_id, summary_en: one or two plain sentences: what it is, who can join, and the cost if stated
 - organizer: who runs it
 - category: "competition" (contests, calls for papers), "certification" (courses, training, PKPA), or "event" (seminars, webinars, conferences, scholarships)
-- deadline: last day to register or submit, as YYYY-MM-DD. If only the event date is given, use that. Empty string if there is no date, or if the year is not clear from the text
+- deadline: last day to register or submit, as YYYY-MM-DD. If only the event date is given, use its first day. Empty string if the source gives no exact day, or if the year is not clear from the text. Never guess a day
 - deadline_kind: "registration" if the source says that date is the last day to register or submit, "event" if it is only the day the event takes place or starts
 - deadline_quote: the exact words in the source that state that date, copied character for character, at most 150 characters. Empty string if none
 - registration_url: a link that appears in the source for registering or for full details. Empty string if none. Never build a link yourself
 - professions: 1 to 4 ids it helps most, most relevant first
-- country: the country where the organizer is based, in English, such as "Indonesia" or "India"
+- country: the country where the event takes place, in English, such as "Indonesia" or "India". An event held in Indonesia is "Indonesia" even if the organizer is foreign. For online events and written contests, the organizer's country
 - open_to: "indonesia" if it is for people in Indonesia, "any_country" only if the source clearly says people from other countries can join, "other_country" if it is a national event of another country or says nothing about foreigners, "own_students" if only the organizer's own students can join
-- field: what the event itself is about. "law" for law and legal skills, "tax_compliance" for tax, compliance, banking or data protection, "policy" for public policy, politics, human rights or diplomacy, "other" for everything else, such as statistics, journalism, science or business. If it has several categories and one is law, answer "law". Judge the theme of the event, not whether law students may take part
+- topic: the theme the source gives for the event, in a few words
+- field: what that topic is about. "law" for law and legal skills, "tax_compliance" for tax, compliance, banking or data protection, "policy" only for government policy, human rights or diplomacy such as Model United Nations, "other" for everything else, such as journalism, statistics, religion, culture, education, science or business. General student essay and writing contests are "other". If it has several categories and one is law, answer "law". Judge the theme of the event, not whether law students may take part
 - personal_payment: true if payment goes to a private person's bank account or e-wallet
 
 Profession ids:
@@ -67,13 +68,14 @@ export const RESPONSE_SCHEMA = {
           professions: { type: "array", items: { type: "string", enum: [...TREE_IDS] } },
           country: { type: "string" },
           open_to: { type: "string", enum: ["indonesia", "any_country", "other_country", "own_students"] },
+          topic: { type: "string" },
           field: { type: "string", enum: ["law", "tax_compliance", "policy", "other"] },
           personal_payment: { type: "boolean" },
         },
         required: [
           "source", "title_id", "title_en", "summary_id", "summary_en", "organizer", "category",
           "deadline", "deadline_kind", "deadline_quote", "registration_url", "professions",
-          "country", "open_to", "field", "personal_payment",
+          "country", "open_to", "topic", "field", "personal_payment",
         ],
       },
     },
@@ -96,7 +98,7 @@ export function quoteSupports(deadline: string, quote: string, source: string): 
   return numbers.includes(day) && (MONTHS[month - 1].test(q) || numbers.filter((n) => n === month).length > (day === month ? 1 : 0));
 }
 
-/** Events abroad must say outright that foreigners can join. */
+/** Drops anything outside law and anything Indonesian students can't join. Events abroad must say outright that foreigners can join. */
 function isSuitable({ country, open_to, field }: Record<string, unknown>): boolean {
   if (field === "other" || open_to === "other_country" || open_to === "own_students") return false;
   const abroad = typeof country === "string" && country.trim() !== "" && !/indonesia/i.test(country);
