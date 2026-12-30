@@ -37,5 +37,6 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
           SCRAPER_TOKEN: ${{ secrets.SCRAPER_TOKEN }}
-          SCRAPE_INGEST_URL: ${{ vars.SCRAPE_INGEST_URL }}
-          INSTAGRAM_ENABLED: ${{ vars.INSTAGRAM_ENABLED }}
+          SCRAPE_INGEST_URL: ${{ vars.SCRAPE_INGEST_URL || 'https://okjebehbnabdzjaiegex.supabase.co/functions/v1/scrape-ingest' }}
+          # On once APIFY_TOKEN is saved. Set the variable to false to switch it off.
+          INSTAGRAM_ENABLED: ${{ vars.INSTAGRAM_ENABLED || 'true' }}

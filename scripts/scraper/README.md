@@ -29,9 +29,8 @@ Setiap hari pukul 04.17 WIB, GitHub mencari lomba, sertifikasi, dan event hukum.
    - `APIFY_TOKEN`
    - `SCRAPER_TOKEN`: kata sandi dari langkah 2
 
-   Tab **Variables**:
-   - `SCRAPE_INGEST_URL`: `https://KODE_PROYEK.supabase.co/functions/v1/scrape-ingest`
-   - `INSTAGRAM_ENABLED`: `true` untuk menyalakan Instagram. Kosongkan untuk mematikannya.
+   Instagram menyala sendiri setelah `APIFY_TOKEN` disimpan. Untuk mematikannya, buka tab **Variables**
+   dan buat `INSTAGRAM_ENABLED` dengan isi `false`.
 
 6. **Coba.** Setelah kode ini ada di branch `main`, buka tab Actions > **Scrape opportunities** > Run workflow.
    Biarkan centang uji coba untuk melihat hasil tanpa menyimpan. Hapus centangnya untuk mengisi `/admin`.
