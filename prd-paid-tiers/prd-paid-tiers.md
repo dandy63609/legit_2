@@ -1,6 +1,6 @@
 ---
 title: "Legit - Premium and Diamond PRD"
-version: 2.0.0
+version: 2.1.0
 status: draft, waiting for founder check
 created: "2026-12-30"
 sources:
@@ -20,12 +20,12 @@ Items marked **(proposed)** were filled in while writing this plan and were not 
 |---|---|---|---|
 | Question it answers | Which 3 professions suit me? | Which one, which specialization, and how ready am I? | What does a professional in that field advise me? |
 | Test | 45 campus stories | About 57 direct questions about the work | Same as Premium |
-| Result | Top 3 as equals, 12-dimension report, 16-profession map | 1 profession, specialization, work values, readiness, one-semester plan | Same as Premium |
-| Tools | Opportunity directory, goal list | CV builder, AI curriculum, Tunas chatbot | Everything in Premium, plus one 45-60 minute consultation |
+| Result | Top 3 as equals, 12-dimension report, 16-profession map | 1 profession, specialization, work values, readiness | Same as Premium |
+| Tools | Opportunity directory, goal list, Tunas help assistant | Career roadmap for that profession, CV builder | Everything in Premium, plus one 45-60 minute consultation |
 | Price | Free | Rp 49.000 for 1 month, Rp 468.000 for 12 months | Not set yet |
 | At launch | Live | Opens after the launch checks below | "Coming soon" with an interest list |
 
-Premium replaces the unlaunched **Pohon Pro**. All payments are one-time, with no automatic renewal.
+Premium replaces the unlaunched **Pohon Pro**. Its AI curriculum and AI career chatbot are dropped (founder, 2026-12-30): the curriculum becomes a career roadmap, and Tunas becomes a help assistant for using the site. All payments are one-time, with no automatic renewal.
 
 ## 1. Free result: three professions, no winner
 
@@ -111,7 +111,7 @@ The full test is 57 questions. At the PDF's own pace (27 items in about 8 minute
 3. All four specializations of the chosen profession, with the next step for the strongest.
 4. Work values in order, and how consistent the choices were.
 5. Hard truths that caused doubt.
-6. One-semester plan of 3-4 steps, built with the PDF's rules.
+6. The career roadmap (section 3), starting with this semester's 3-4 steps from the PDF's rules.
 7. "How this was calculated", which can be opened and closed.
 
 ### Rules for the test
@@ -120,10 +120,38 @@ The full test is 57 questions. At the PDF's own pace (27 items in about 8 minute
 - **P-2.** Raw answers are stored, not only scores, so results can be recalculated after expert review.
 - **P-3.** The server calculates and saves the result, and checks that Premium is active.
 - **P-4.** If the student retakes the free test, the Premium result stays, with a note that it is based on the earlier top 3.
-- **P-5.** The AI curriculum is built from the Premium profession and specialization, so it opens after the Premium test. Until then, the Tunas chatbot talks about all three professions.
+- **P-5.** The career roadmap opens after the Premium test, because it depends on the chosen profession and specialization.
 - **P-6.** Everything is available in Indonesian and English, like the rest of the site.
 
-## 3. CV builder
+## 3. Career roadmap
+
+A step-by-step path from the student's current semester to working in the chosen profession. It is written by the team and checked by legal reviewers. AI does not write it.
+
+| Stage | What it contains |
+|---|---|
+| This semester | 3-4 steps from the test: strongest specialization, weakest readiness area, and the first hard truth that caused doubt |
+| Until graduation | Courses to choose, competitions, organizations, internships, and a thesis direction for the specialization |
+| After graduation | Official route: further study, training, exams, selection and required work experience |
+| First years of work | Typical entry roles, and what usually comes next |
+
+- **M-1.** One roadmap for each of the 16 professions, with a section for each of its 4 specializations.
+- **M-2.** It starts at the student's own semester. Earlier steps are shown as "catch up if you haven't yet".
+- **M-3.** Every official requirement shows its source and the date it was last checked. Rules for advocates, prosecutors, judges and notaries can change.
+- **M-4.** Students can tick off steps and add any step to their goal list.
+- **M-5.** Steps link to matching items in the opportunity directory when there are any.
+- **M-6.** The free result keeps its short 4-step career path. The Premium roadmap must clearly add more: timing, specialization, preparation and sources.
+
+## 4. Tunas help assistant
+
+Customer service for the site, not a career adviser.
+
+- **T-1.** Answers questions about using Legit: finding a result, retaking a test, downloading a CV, payment status, and what each plan includes.
+- **T-2.** Answers only from a help guide written by the team, and links to the right page.
+- **T-3.** Career and legal questions are politely sent to the student's result, their roadmap or, later, Diamond.
+- **T-4.** If it cannot help, it gives the team's contact.
+- **T-5.** Available to every signed-in student, because people who have trouble paying also need help **(proposed)**. Limited to 10 questions a day **(proposed)**.
+
+## 5. CV builder
 
 A guided form that produces a one-column, ATS-readable CV made for law students.
 
@@ -139,7 +167,7 @@ A guided form that produces a one-column, ATS-readable CV made for law students.
 
 **Done when** the text extracted from both files contains every filled section in the right order.
 
-## 4. Diamond
+## 6. Diamond
 
 ### Now: interest list
 
@@ -160,42 +188,44 @@ No professionals are confirmed yet, so nothing is sold.
 
 **Diamond opens when** at least 3 professionals are confirmed **(proposed)**, their fee is known, the price is set, and there are rules for cancelling, rescheduling and no-shows.
 
-## 5. When Premium ends
+## 7. When Premium ends
 
 | | After Premium ends |
 |---|---|
-| Premium result and one-semester plan | Still readable |
-| AI curriculum | Still readable |
+| Premium result | Still readable |
+| Career roadmap | Still readable, and steps can still be ticked |
 | Saved CV | Can still be downloaded and deleted |
 | Editing the CV | Locked |
 | Retaking the Premium test | Locked |
-| Tunas chatbot | Locked |
+| Tunas help assistant | Still available |
 
-## 6. Launch checks for Premium
+## 8. Launch checks for Premium
 
 The purchase button stays "Segera hadir" until all of these are done:
 
-- [ ] 3-5 law lecturers or practitioners have reviewed the 128 task statements, 48 hard truths, 80 specialization questions and 16 value profiles.
+- [ ] 3-5 law lecturers or practitioners have reviewed the 128 task statements, 48 hard truths, 80 specialization questions, 16 value profiles and 16 roadmaps.
 - [ ] Statements that most reviewers reject have been rewritten. Value profiles use the reviewers' middle value.
 - [ ] 5-10 students have done the test and reported confusing sentences and how long it took.
 - [ ] A Midtrans payment works from checkout to active Premium, first in Sandbox and then in Production.
-- [ ] The AI cost per student is known. The chatbot allows 30 questions a day on a Rp 49.000 plan, so a heavy user could cost more than they pay.
+- [ ] The help assistant has been tested with real questions, and its monthly AI cost is known.
 - [ ] CV files have been checked in Word and as extracted text.
 
 **No accuracy claims.** Neither test has been tried on real students or practitioners yet. Until it has, Legit is described as a career exploration tool. The first real check is asking at least 5 practitioners per profession to take the tests, then counting how often their own profession comes out.
 
 **Known limit.** Your scoring document's simulation puts the best profession in the free top 3 about 72-75% of the time. For the other quarter or so, Premium cannot reach it, because it only chooses among those three. Improving the free scoring would help Premium directly.
 
-## 7. Build order
+## 9. Build order
 
 | Phase | What | Needs from the team |
 |---|---|---|
 | 1 | Free result with three equals | Nothing |
 | 2 | Premium test and result, with draft questions | Nothing to build; reviewers before launch |
-| 3 | Rename Pohon Pro to Premium, update pricing, connect the curriculum and chatbot to the Premium result | Nothing |
-| 4 | CV builder | Nothing |
-| 5 | Diamond interest list | Nothing |
-| 6 | Review sheet for the experts | Names of 3-5 reviewers |
+| 3 | Rename Pohon Pro to Premium, update pricing, remove the AI curriculum | Nothing |
+| 4 | Career roadmaps | Reviewers before launch |
+| 5 | CV builder | Nothing |
+| 6 | Turn Tunas into the help assistant | Contact for unanswered questions |
+| 7 | Diamond interest list | Nothing |
+| 8 | Review sheet for the experts | Names of 3-5 reviewers |
 | Later | Diamond booking | Professionals, price, cancellation rules |
 
 Phase 1 must not go live before phase 3. Otherwise the free page would offer a Premium test that Pohon Pro does not contain.
