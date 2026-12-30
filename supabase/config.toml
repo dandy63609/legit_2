@@ -1,15 +1,9 @@
 # The platform JWT check is off because each function checks its caller in code:
-# the three student functions verify the session, the webhook verifies Midtrans' signature.
+# create-checkout verifies the session, the webhook verifies Midtrans' signature.
 [functions.create-checkout]
 verify_jwt = false
 
 [functions.midtrans-webhook]
-verify_jwt = false
-
-[functions.pro-curriculum]
-verify_jwt = false
-
-[functions.pro-chat]
 verify_jwt = false
 
 # Checks in code that the caller is an admin.
@@ -18,4 +12,8 @@ verify_jwt = false
 
 # Called by the scraper, which proves itself with SCRAPER_TOKEN.
 [functions.scrape-ingest]
+verify_jwt = false
+
+# Checks the session in code, then that Premium is active or the caller is an admin.
+[functions.premium-result]
 verify_jwt = false

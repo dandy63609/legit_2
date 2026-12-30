@@ -3,7 +3,7 @@
 import React from "react";
 import { useApp } from "@/context/AppContext";
 import { SAMPLE_RESULT } from "@/data/sampleResult";
-import { TREE_MAP } from "@/data/trees";
+import { topThree } from "@/lib/topThree";
 import { MatchCard, REPORT_CARD, StrengthsCard } from "@/components/report/ReportCards";
 import { Reveal } from "@/components/motion/Reveal";
 import { StartTestLink } from "@/components/landing/StartTestLink";
@@ -12,7 +12,7 @@ import { Icon } from "@/components/ui/Icon";
 export function SampleReportSection() {
   const { locale, currentUser } = useApp();
   const isId = locale === "id";
-  const tree = TREE_MAP[SAMPLE_RESULT.primaryTreeId];
+  const three = topThree(SAMPLE_RESULT);
 
   return (
     <section
@@ -45,7 +45,7 @@ export function SampleReportSection() {
               <article className={`flex flex-col gap-5 p-6 sm:p-7 ${REPORT_CARD}`}>
                 <div>
                   <h3 className="text-title-lg text-light-on-surface">
-                    {isId ? "Langkah merawat pohonmu" : "Ways to care for your tree"}
+                    {isId ? "Langkah awal tiap profesi" : "A first step for each profession"}
                   </h3>
                   <p className="text-body-sm text-light-on-surface-variant">
                     {isId
@@ -54,22 +54,21 @@ export function SampleReportSection() {
                   </p>
                 </div>
                 <ul className="flex flex-col gap-3">
-                  {tree.careTips[locale].map((tip) => (
+                  {three.map(({ tree }) => (
                     <li
-                      key={tip}
+                      key={tree.id}
                       className="flex gap-3 rounded-md bg-light-surface-variant/60 px-4 py-3 text-body-md text-light-on-surface"
                     >
                       <Icon name="eco" size={18} className="mt-0.5 shrink-0 text-light-primary" />
-                      {tip}
+                      <span className="flex flex-col">
+                        <span className="text-label-sm text-light-on-surface-variant">
+                          {tree.profession[locale]}
+                        </span>
+                        {tree.careTips[locale][0]}
+                      </span>
                     </li>
                   ))}
                 </ul>
-                <p className="border-t border-light-outline-variant pt-4 text-body-sm text-light-on-surface-variant">
-                  <span className="font-semibold text-light-secondary">
-                    {isId ? "Perlu diwaspadai:" : "Watch out for:"}
-                  </span>{" "}
-                  {tree.watchOuts[locale][0]}
-                </p>
               </article>
             </Reveal>
           </div>

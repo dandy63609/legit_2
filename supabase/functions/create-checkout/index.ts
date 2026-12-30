@@ -10,7 +10,7 @@ serveStudent(async ({ db, user, body }) => {
   }
   const planId: ProPlanId = body.plan;
   const plan = PRO_PLANS[planId];
-  // Everything in Pro is built on the student's match, so don't sell it before they have one
+  // The Premium test starts from the free result, so don't sell it before there is one
   await getTreeId(db, user.id);
 
   // Reopen an unfinished payment instead of stacking up new ones
@@ -58,7 +58,7 @@ serveStudent(async ({ db, user, body }) => {
       transaction_details: { order_id: orderId, gross_amount: plan.amount },
       item_details: [{ id: planId, price: plan.amount, quantity: 1, name: plan.name }],
       customer_details: { email: user.email },
-      callbacks: { finish: `${siteUrl}/pro` },
+      callbacks: { finish: `${siteUrl}/premium` },
       expiry: { duration: 24, unit: "hour" },
     }),
   });

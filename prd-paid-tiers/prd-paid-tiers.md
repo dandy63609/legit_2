@@ -278,9 +278,9 @@ The purchase button stays "Segera hadir" until all of these are done:
 | Phase | What | Needs from the team |
 |---|---|---|
 | 1 | Scraper, review queue in `/admin`, profession tags. **Built; setup steps in `scripts/scraper/README.md`.** Then the two-week trial runs while the rest is built | Tavily, Apify and Google AI Studio keys; one person to review daily |
-| 2 | Free result with three equals | Nothing |
-| 3 | Premium test and result, with draft questions | Nothing to build; reviewers before launch |
-| 4 | Rename Pohon Pro to Premium, update pricing, remove the AI curriculum | Nothing |
+| 2 | Free result with three equals. **Built, not published;** the Premium offer reads "Segera hadir" until payments open. | Nothing |
+| 3 | Premium test and result, with draft questions. **Built, not published;** only admins can open it (`/premium`). Migration `007` and the `premium-result` function are live. Questions are in `src/data/premium/`; set `PREMIUM_REVIEWED` there after the review. | Nothing to build; reviewers before launch |
+| 4 | Rename Pohon Pro to Premium, update pricing, remove the AI curriculum. **Built, not published.** The AI career chatbot is removed too; Tunas returns in phase 8. `/pro` now leads to `/premium`. | Nothing |
 | 5 | Personal feed and the free limit | A passed trial |
 | 6 | Career roadmaps | Reviewers before launch |
 | 7 | CV builder | Nothing |
@@ -289,7 +289,7 @@ The purchase button stays "Segera hadir" until all of these are done:
 | 10 | Review sheet for the experts | Names of 3-5 reviewers |
 | Later | Diamond booking | Professionals, price, cancellation rules |
 
-Phase 2 must not go live before phase 4. Otherwise the free page would offer a Premium test that Pohon Pro does not contain.
+Publish phases 2, 3 and 4 together.
 
 ## Not in this round
 

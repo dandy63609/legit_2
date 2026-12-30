@@ -5,7 +5,9 @@ import { motion, useMotionValueEvent, useScroll, useTransform, type MotionValue 
 import { useApp } from "@/context/AppContext";
 import { SAMPLE_RESULT } from "@/data/sampleResult";
 import { DIMENSION_ORDER, TREE_MAP } from "@/data/trees";
-import type { BilingualText, DimensionCode } from "@/types/legit";
+import { ClosenessTag } from "@/components/report/ReportCards";
+import { topThree } from "@/lib/topThree";
+import type { BilingualText, CareerTreeProfile, DimensionCode, Locale } from "@/types/legit";
 
 const STEPS: { title: BilingualText; body: BilingualText }[] = [
   {
@@ -25,8 +27,8 @@ const STEPS: { title: BilingualText; body: BilingualText }[] = [
   {
     title: { id: "Polamu dibandingkan dengan 16 profesi", en: "Your pattern meets 16 professions" },
     body: {
-      id: "Hijau adalah polamu, merah bata adalah profesinya. Yang dicari bentuk paling mirip, bukan nilai paling tinggi.",
-      en: "Green is your pattern, terracotta is the profession. We look for the most similar shape, not the highest scores.",
+      id: "Hijau adalah polamu, merah bata adalah profesinya. Tiga bentuk yang paling mirip menjadi hasilmu, tanpa peringkat.",
+      en: "Green is your pattern, terracotta is the profession. The three most similar shapes become your result, with no ranking.",
     },
   },
 ];
@@ -65,11 +67,14 @@ const outline = (scores: readonly number[]) =>
 const STUDENT = DIMENSION_ORDER.map(
   (code) => SAMPLE_RESULT.dimensionScores.find((d) => d.code === code)!.score,
 );
-/** The least similar profession, then the closest one, as ranked by the scoring engine. */
-const RIVALS = [
-  SAMPLE_RESULT.ranking[SAMPLE_RESULT.ranking.length - 1],
-  SAMPLE_RESULT.ranking[0],
+/** The least similar profession first, then the three closest, as equals. */
+const LEAST_SIMILAR = SAMPLE_RESULT.ranking[SAMPLE_RESULT.ranking.length - 1];
+const RIVALS: { tree: CareerTreeProfile; closeness: BilingualText | null }[] = [
+  { tree: TREE_MAP[LEAST_SIMILAR.treeId], closeness: null },
+  ...topThree(SAMPLE_RESULT),
 ];
+const CLOSEST_NAMES = (locale: Locale) =>
+  RIVALS.slice(1).map(({ tree }) => tree.profession[locale]).join(", ");
 
 function Dot({ index, progress }: { index: number; progress: MotionValue<number> }) {
   const start = 0.02 + index * 0.016;
@@ -94,7 +99,7 @@ export function ScoringExplainerSection() {
 
   useMotionValueEvent(scrollYProgress, "change", (p) => {
     setStep(p < 0.3 ? 0 : p < 0.55 ? 1 : 2);
-    setRival(p < 0.78 ? 0 : 1);
+    setRival(p < 0.66 ? 0 : p < 0.77 ? 1 : p < 0.88 ? 2 : 3);
   });
 
   const comparing = step === 2;
@@ -107,7 +112,7 @@ export function ScoringExplainerSection() {
           <div className="mx-auto grid w-full max-w-6xl items-center gap-4 lg:grid-cols-2 lg:gap-16 short:gap-2">
             <div className="flex flex-col gap-4 lg:gap-8">
               <h2 className="font-display text-display-md-mobile text-light-on-surface text-balance lg:text-display-md short:text-headline-lg-mobile">
-                {isId ? "Cara 45 jawabanmu dicocokkan dengan profesi" : "How your 45 answers are matched to a profession"}
+                {isId ? "Cara 45 jawabanmu dicocokkan dengan profesi" : "How your 45 answers are matched to professions"}
               </h2>
               {/* On phones only the current step shows; the grid keeps their heights equal */}
               <ol className="grid lg:gap-3">
@@ -150,8 +155,8 @@ export function ScoringExplainerSection() {
                 role="img"
                 aria-label={
                   isId
-                    ? `Pola 12 dimensi dari contoh jawaban, dibandingkan dengan ${TREE_MAP[RIVALS[1].treeId].profession.id}`
-                    : `The 12-dimension pattern of a sample answer set, compared with ${TREE_MAP[RIVALS[1].treeId].profession.en}`
+                    ? `Pola 12 dimensi dari contoh jawaban, dibandingkan dengan ${CLOSEST_NAMES("id")}`
+                    : `The 12-dimension pattern of a sample answer set, compared with ${CLOSEST_NAMES("en")}`
                 }
                 className="h-auto max-h-[46svh] w-full max-w-[540px] lg:max-h-[64svh]"
               >
@@ -178,8 +183,8 @@ export function ScoringExplainerSection() {
 
                 {RIVALS.map((r, i) => (
                   <path
-                    key={r.treeId}
-                    d={outline(TREE_MAP[r.treeId].vector)}
+                    key={r.tree.id}
+                    d={outline(r.tree.vector)}
                     strokeWidth="2.5"
                     strokeDasharray="6 5"
                     strokeLinejoin="round"
@@ -209,26 +214,24 @@ export function ScoringExplainerSection() {
                 }`}
               >
                 <img
-                  key={current.treeId}
-                  src={`/images/tree_${current.treeId}-wheel.webp`}
+                  key={current.tree.id}
+                  src={`/images/tree_${current.tree.id}-wheel.webp`}
                   alt=""
                   className="legit-route-enter h-12 w-12 shrink-0 rounded-full object-cover"
                 />
                 <p className="flex min-w-0 flex-1 flex-col text-label-lg text-light-on-surface">
-                  {TREE_MAP[current.treeId].profession[locale]}
+                  {current.tree.profession[locale]}
                   <span className="text-label-sm text-light-secondary">
                     {rival === 0
                       ? isId
                         ? "Bentuknya jauh berbeda"
                         : "A very different shape"
                       : isId
-                        ? "Paling mirip dari 16 profesi"
-                        : "The most similar of all 16"}
+                        ? "Salah satu dari tiga yang paling mirip"
+                        : "One of the three most similar"}
                   </span>
                 </p>
-                <span className="font-mono text-title-lg text-light-primary tabular-nums">
-                  {current.percentage}%
-                </span>
+                {current.closeness && <ClosenessTag label={current.closeness[locale]} />}
               </div>
             </div>
           </div>

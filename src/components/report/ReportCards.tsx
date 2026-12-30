@@ -3,8 +3,9 @@
 import React from "react";
 import { motion } from "motion/react";
 import { CountUp } from "@/components/motion/Reveal";
-import { DIMENSION_LABELS, TREE_MAP } from "@/data/trees";
+import { DIMENSION_LABELS } from "@/data/trees";
 import { EASE_TREE } from "@/lib/motion";
+import { topThree } from "@/lib/topThree";
 import type { Locale, QuizResult } from "@/types/legit";
 
 export const REPORT_CARD =
@@ -35,7 +36,16 @@ export function Meter({ value, className = "bg-light-primary" }: { value: number
   );
 }
 
-/** Headline of a report: the closest tree on the left, the three closest professions on the right. */
+/** How close a profession is, in words. The styling is the same for every label on purpose. */
+export function ClosenessTag({ label }: { label: string }) {
+  return (
+    <span className="inline-flex w-fit shrink-0 whitespace-nowrap rounded-full bg-light-surface-variant px-2.5 py-0.5 text-label-sm text-light-primary">
+      {label}
+    </span>
+  );
+}
+
+/** Headline of a report: the three closest professions as equals. */
 export function MatchCard({
   result,
   locale,
@@ -46,55 +56,40 @@ export function MatchCard({
   action?: React.ReactNode;
 }) {
   const isId = locale === "id";
-  const tree = TREE_MAP[result.primaryTreeId];
 
   return (
-    <article className={`grid overflow-hidden lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)] ${REPORT_CARD}`}>
-      <div className="flex items-center justify-between gap-4 bg-light-primary p-6 text-light-on-primary sm:p-8">
-        <div className="flex min-w-0 flex-col items-start gap-2">
-          <p className="text-label-sm text-tunas-cream">
-            {isId ? "Pohon yang paling dekat" : "Closest tree"}
-          </p>
-          <h3 className="font-display text-display-md-mobile sm:text-headline-lg">{tree.treeName[locale]}</h3>
-          <p className="text-body-md text-light-on-primary/90">{tree.profession[locale]}</p>
-          {action}
-        </div>
-        <img
-          src={`/images/tree_${tree.id}-wheel.webp`}
-          alt=""
-          className="h-24 w-24 shrink-0 rounded-full border-4 border-tunas-cream/30 bg-white object-cover sm:h-32 sm:w-32"
-        />
+    <article className={`grid overflow-hidden lg:grid-cols-[minmax(0,4fr)_minmax(0,9fr)] ${REPORT_CARD}`}>
+      <div className="flex flex-col items-start justify-center gap-2 bg-light-primary p-6 text-light-on-primary sm:p-8">
+        <h3 className="font-display text-display-md-mobile text-balance sm:text-headline-lg">
+          {isId ? "Tiga profesi terdekat" : "Three closest professions"}
+        </h3>
+        <p className="text-body-md text-light-on-primary/90">
+          {isId ? "Ketiganya setara, tanpa peringkat." : "All three are equals, with no ranking."}
+        </p>
+        {action}
       </div>
 
-      <div className="flex flex-col justify-center gap-4 p-6 sm:p-8">
-        <p className="text-label-lg text-light-on-surface">
-          {isId ? "Tiga profesi terdekat" : "Your three closest professions"}
-        </p>
-        <ol className="grid gap-3 sm:grid-cols-3">
-          {result.ranking.slice(0, 3).map((entry, i) => {
-            const match = TREE_MAP[entry.treeId];
-            return (
-              <li
-                key={entry.treeId}
-                className="flex flex-col justify-between gap-3 rounded-md border border-light-outline-variant bg-light-surface-container-low p-4"
-              >
-                <p className="flex flex-col text-label-lg text-light-on-surface">
-                  <span className="text-label-sm text-light-on-surface-variant">
-                    {i + 1}. {match.treeName[locale]}
-                  </span>
-                  {match.profession[locale]}
-                </p>
-                <div className="flex flex-col gap-1.5">
-                  <span className="font-mono text-title-lg text-light-primary tabular-nums">
-                    <CountUp value={entry.percentage} />%
-                  </span>
-                  <Meter value={entry.percentage / 100} />
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-      </div>
+      <ul className="grid gap-3 p-5 sm:grid-cols-3 sm:p-6">
+        {topThree(result).map(({ tree, closeness }) => (
+          <li
+            key={tree.id}
+            className="flex items-center gap-4 rounded-md border border-light-outline-variant bg-light-surface-container-low p-4 sm:flex-col sm:items-start"
+          >
+            <img
+              src={`/images/tree_${tree.id}-wheel.webp`}
+              alt=""
+              className="h-20 w-20 shrink-0 rounded-full bg-white object-cover"
+            />
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <span className="text-label-sm text-light-on-surface-variant">{tree.treeName[locale]}</span>
+              <span className="text-label-lg text-light-on-surface">{tree.profession[locale]}</span>
+              <span className="mt-auto pt-2">
+                <ClosenessTag label={closeness[locale]} />
+              </span>
+            </div>
+          </li>
+        ))}
+      </ul>
     </article>
   );
 }
