@@ -11,3 +11,7 @@ verify_jwt = false
 
 [functions.pro-chat]
 verify_jwt = false
+
+# Called by the daily scraper, which proves itself with SCRAPER_TOKEN.
+[functions.scrape-ingest]
+verify_jwt = false

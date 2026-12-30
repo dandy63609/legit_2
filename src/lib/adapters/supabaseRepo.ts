@@ -72,6 +72,7 @@ interface OpportunityRow {
   organizer: string;
   category: OpportunityCategory;
   parent_clusters: TrackId[];
+  tree_ids?: TreeId[]; // Added by migration 006
   deadline: string;
   source_type: "instagram" | "website";
   source_handle: string;
@@ -132,6 +133,7 @@ function mapOpportunity(row: OpportunityRow): OpportunityListing {
     organizer: row.organizer,
     category: row.category,
     tracks: row.parent_clusters,
+    treeIds: row.tree_ids,
     deadline: row.deadline,
     sourceType: row.source_type,
     sourceHandle: row.source_handle,
@@ -387,9 +389,7 @@ export function createSupabaseRepo(): LegitRepository {
     ): Promise<OpportunityListing[]> {
       let query = client
         .from("opportunities")
-        .select(
-          "id, title_id, title_en, summary_id, summary_en, organizer, category, parent_clusters, deadline, source_type, source_handle, registration_url, is_archived, created_at"
-        )
+        .select("*")
         .order("deadline", { ascending: true });
       if (!includeArchived) {
         query = query.eq("is_archived", false);
@@ -417,6 +417,7 @@ export function createSupabaseRepo(): LegitRepository {
         organizer: input.organizer,
         category: input.category,
         parent_clusters: input.tracks,
+        tree_ids: input.treeIds ?? [],
         deadline: input.deadline,
         source_type: input.sourceType,
         source_handle: input.sourceHandle,
@@ -427,9 +428,7 @@ export function createSupabaseRepo(): LegitRepository {
       const { data, error } = await client
         .from("opportunities")
         .upsert(rowPayload)
-        .select(
-          "id, title_id, title_en, summary_id, summary_en, organizer, category, parent_clusters, deadline, source_type, source_handle, registration_url, is_archived, created_at"
-        )
+        .select("*")
         .single<OpportunityRow>();
       if (error || !data) {
         return { ok: false, code: "network_error", message: error?.message };
@@ -456,9 +455,7 @@ export function createSupabaseRepo(): LegitRepository {
         .from("opportunities")
         .update({ is_archived: !current.is_archived })
         .eq("id", id)
-        .select(
-          "id, title_id, title_en, summary_id, summary_en, organizer, category, parent_clusters, deadline, source_type, source_handle, registration_url, is_archived, created_at"
-        )
+        .select("*")
         .single<OpportunityRow>();
       if (error || !data) {
         return { ok: false, code: "network_error", message: error?.message };

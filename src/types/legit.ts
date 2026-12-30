@@ -131,6 +131,8 @@ export interface OpportunityListing {
   organizer: string;
   category: OpportunityCategory;
   tracks: TrackId[];
+  /** Professions it helps most. Missing on listings made before profession tags. */
+  treeIds?: TreeId[];
   deadline: string; // YYYY-MM-DD
   sourceType: "instagram" | "website";
   sourceHandle: string;

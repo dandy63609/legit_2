@@ -3,14 +3,16 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ProfessionPicker } from "@/components/admin/ProfessionPicker";
+import { ReviewQueue } from "@/components/admin/ReviewQueue";
 import { Icon } from "@/components/ui/Icon";
 import { useApp } from "@/context/AppContext";
-import { PARENT_CLUSTER_LABELS, PARENT_CLUSTER_ORDER } from "@/data/trees";
+import { clustersOf, PARENT_CLUSTER_LABELS } from "@/data/trees";
 import { getLegitRepo, type AdminDashboardStats } from "@/lib/repo";
 import type {
   OpportunityCategory,
   OpportunityListing,
-  TrackId,
+  TreeId,
 } from "@/types/legit";
 
 type AdminMobileTab = "analytics" | "programs";
@@ -46,7 +48,7 @@ interface FormState {
   summaryEn: string;
   organizer: string;
   category: OpportunityCategory;
-  tracks: TrackId[];
+  treeIds: TreeId[];
   deadline: string;
   sourceType: "instagram" | "website";
   sourceHandle: string;
@@ -61,8 +63,8 @@ const EMPTY_FORM: FormState = {
   summaryEn: "",
   organizer: "",
   category: "competition",
-  tracks: ["advokat"],
-  deadline: "2026-12-31",
+  treeIds: [],
+  deadline: "",
   sourceType: "website",
   sourceHandle: "",
   registrationUrl: "https://",
@@ -165,16 +167,6 @@ export default function AdminPage() {
   const periodAvg =
     chartData.length > 0 ? Math.round(periodTotal / chartData.length) : 0;
 
-  const toggleTrack = (trackId: TrackId) => {
-    setForm((prev) => {
-      const exists = prev.tracks.includes(trackId);
-      const next = exists
-        ? prev.tracks.filter((t) => t !== trackId)
-        : [...prev.tracks, trackId];
-      return { ...prev, tracks: next };
-    });
-  };
-
   const loadIntoForm = (op: OpportunityListing) => {
     setForm({
       id: op.id,
@@ -184,7 +176,7 @@ export default function AdminPage() {
       summaryEn: op.summary.en,
       organizer: op.organizer,
       category: op.category,
-      tracks: op.tracks,
+      treeIds: op.treeIds ?? [],
       deadline: op.deadline,
       sourceType: op.sourceType,
       sourceHandle: op.sourceHandle,
@@ -214,12 +206,12 @@ export default function AdminPage() {
       return;
     }
 
-    if (form.tracks.length === 0) {
+    if (form.treeIds.length === 0) {
       setFeedback({
         type: "err",
         text: isId
-          ? "Pilih minimal 1 target kluster karier hukum."
-          : "Select at least 1 target legal cluster.",
+          ? "Pilih minimal satu profesi."
+          : "Pick at least one profession.",
       });
       return;
     }
@@ -242,7 +234,8 @@ export default function AdminPage() {
         summary: { id: summaryId, en: summaryEn },
         organizer: form.organizer.trim(),
         category: form.category,
-        tracks: form.tracks,
+        tracks: clustersOf(form.treeIds),
+        treeIds: form.treeIds,
         deadline: form.deadline,
         sourceType: form.sourceType,
         sourceHandle: form.sourceHandle.trim() || form.organizer.trim(),
@@ -557,6 +550,23 @@ export default function AdminPage() {
           </article>
         </section>
 
+        {/* Finds from the daily scraper */}
+        {isCloudMode && currentUser && todayDate ? (
+          <section
+            className={`rounded-xl border border-light-outline-variant/70 bg-light-surface p-6 shadow-xs ${
+              mobileTab === "programs" ? "block" : "hidden lg:block"
+            }`}
+          >
+            <ReviewQueue
+              locale={locale}
+              today={todayDate}
+              adminId={currentUser.id}
+              openListings={activeCount}
+              onPublished={() => void refreshOpportunities(true)}
+            />
+          </section>
+        ) : null}
+
         {/* 2. Middle 12-Col Grid: Visitor Traffic Chart (7 cols) + Manual Input Form (5 cols) */}
         <section className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
           {/* Left 7 Cols: Statistik Kunjungan Web */}
@@ -829,30 +839,11 @@ export default function AdminPage() {
                 </div>
               </div>
 
-              <div>
-                <span className="mb-1.5 block text-xs font-medium text-light-on-surface">
-                  {isId ? "Target Kluster Pohon Karier" : "Target Career Clusters"}
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {PARENT_CLUSTER_ORDER.map((cid) => {
-                    const checked = form.tracks.includes(cid);
-                    return (
-                      <button
-                        key={cid}
-                        type="button"
-                        onClick={() => toggleTrack(cid)}
-                        className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-[background-color,color] duration-120 ${
-                          checked
-                            ? "bg-light-primary text-white"
-                            : "border border-light-outline-variant bg-light-surface-container-low text-light-on-surface-variant"
-                        }`}
-                      >
-                        {PARENT_CLUSTER_LABELS[cid][locale]}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+              <ProfessionPicker
+                value={form.treeIds}
+                onChange={(treeIds) => setForm((f) => ({ ...f, treeIds }))}
+                locale={locale}
+              />
 
               <div>
                 <label className="mb-1 block text-xs font-medium text-light-on-surface">
