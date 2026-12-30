@@ -1187,3 +1187,8 @@ export const TREES_BY_CLUSTER: Record<TrackId, CareerTreeProfile[]> =
     },
     {} as Record<TrackId, CareerTreeProfile[]>
   );
+
+/** The career clusters a set of professions belongs to. */
+export const clustersOf = (treeIds: readonly TreeId[]): TrackId[] => [
+  ...new Set(treeIds.map((id) => TREE_MAP[id].parentCluster)),
+];

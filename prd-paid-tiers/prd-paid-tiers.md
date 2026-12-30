@@ -277,7 +277,7 @@ The purchase button stays "Segera hadir" until all of these are done:
 
 | Phase | What | Needs from the team |
 |---|---|---|
-| 1 | Scraper, review queue in `/admin`, profession tags. Then the two-week trial runs while the rest is built | Tavily, Apify and Google AI Studio keys; one person to review daily |
+| 1 | Scraper, review queue in `/admin`, profession tags. **Built; setup steps in `scripts/scraper/README.md`.** Then the two-week trial runs while the rest is built | Tavily, Apify and Google AI Studio keys; one person to review daily |
 | 2 | Free result with three equals | Nothing |
 | 3 | Premium test and result, with draft questions | Nothing to build; reviewers before launch |
 | 4 | Rename Pohon Pro to Premium, update pricing, remove the AI curriculum | Nothing |
