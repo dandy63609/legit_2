@@ -1,5 +1,6 @@
--- Pohon Pro: one-time passes paid through Midtrans, the personal curriculum and the Tunas chat.
--- Students can only read their own rows. Orders, access and chat are written by Edge Functions.
+-- Premium (working name "Pohon Pro"): one-time passes paid through Midtrans.
+-- Students can only read their own rows. Orders and access are written by Edge Functions.
+-- Independent of 006 and 007, which were applied to the live project first.
 
 create table if not exists public.pro_orders (
   id text primary key,
@@ -23,29 +24,8 @@ create table if not exists public.pro_access (
   expires_at timestamptz not null
 );
 
-create table if not exists public.pro_curricula (
-  user_id uuid primary key references public.profiles(id) on delete cascade,
-  tree_id text not null,
-  phases jsonb not null,
-  completed text[] not null default '{}',
-  generated_at timestamptz not null default now()
-);
-
-create table if not exists public.pro_chat_messages (
-  id bigint generated always as identity primary key,
-  user_id uuid not null references public.profiles(id) on delete cascade,
-  role text not null check (role in ('user', 'assistant')),
-  content text not null,
-  created_at timestamptz not null default now()
-);
-
-create index if not exists idx_pro_chat_user_id
-  on public.pro_chat_messages (user_id, id desc);
-
 alter table public.pro_orders enable row level security;
 alter table public.pro_access enable row level security;
-alter table public.pro_curricula enable row level security;
-alter table public.pro_chat_messages enable row level security;
 
 create policy "pro_orders_select_own_or_admin"
   on public.pro_orders for select to authenticated
@@ -55,26 +35,12 @@ create policy "pro_access_select_own_or_admin"
   on public.pro_access for select to authenticated
   using ((select auth.uid()) = user_id or public.is_legit_admin());
 
-create policy "pro_curricula_select_own"
-  on public.pro_curricula for select to authenticated
-  using ((select auth.uid()) = user_id);
-
-create policy "pro_curricula_update_own"
-  on public.pro_curricula for update to authenticated
-  using ((select auth.uid()) = user_id)
-  with check ((select auth.uid()) = user_id);
-
-create policy "pro_chat_select_own"
-  on public.pro_chat_messages for select to authenticated
-  using ((select auth.uid()) = user_id);
-
--- Second lock besides RLS: no write grants, except ticking off curriculum steps.
-revoke all on public.pro_orders, public.pro_access, public.pro_curricula, public.pro_chat_messages
+-- Second lock besides RLS: no write grants.
+revoke all on public.pro_orders, public.pro_access
   from anon, authenticated;
-grant select on public.pro_orders, public.pro_access, public.pro_curricula, public.pro_chat_messages
+grant select on public.pro_orders, public.pro_access
   to authenticated;
-grant update (completed) on public.pro_curricula to authenticated;
-grant all on public.pro_orders, public.pro_access, public.pro_curricula, public.pro_chat_messages
+grant all on public.pro_orders, public.pro_access
   to service_role;
 
 -- Applies one Midtrans status to an order. Safe to call repeatedly: Midtrans resends
@@ -126,41 +92,5 @@ begin
 end;
 $$;
 
--- Saves a student's question if they still have quota today (Jakarta time).
--- Returns the new message id, or null when the daily limit is reached.
-create or replace function public.add_pro_question(
-  p_user_id uuid,
-  p_content text,
-  p_daily_limit integer
-)
-returns bigint
-language plpgsql
-security definer
-set search_path = public
-as $$
-declare
-  new_id bigint;
-begin
-  -- Serialises parallel requests from the same student
-  perform 1 from public.pro_access where user_id = p_user_id for update;
-
-  if (
-    select count(*) from public.pro_chat_messages
-    where user_id = p_user_id
-      and role = 'user'
-      and created_at >= date_trunc('day', now() at time zone 'Asia/Jakarta') at time zone 'Asia/Jakarta'
-  ) >= p_daily_limit then
-    return null;
-  end if;
-
-  insert into public.pro_chat_messages (user_id, role, content)
-    values (p_user_id, 'user', p_content)
-    returning id into new_id;
-  return new_id;
-end;
-$$;
-
 revoke execute on function public.apply_pro_payment(text, text, text) from public, anon, authenticated;
-revoke execute on function public.add_pro_question(uuid, text, integer) from public, anon, authenticated;
 grant execute on function public.apply_pro_payment(text, text, text) to service_role;
-grant execute on function public.add_pro_question(uuid, text, integer) to service_role;

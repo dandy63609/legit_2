@@ -100,14 +100,14 @@ export function PlanPicker({ initialPlan }: { initialPlan: ProPlanId }) {
         <div className="flex flex-col gap-3">
           <p className="text-body-sm text-light-on-surface-variant">
             {isId
-              ? "Kurikulum dan chatbot disusun dari profesi yang cocok denganmu. Selesaikan 45 skenario dulu, gratis."
-              : "The curriculum and chatbot are built on your matched profession. Finish the 45 scenarios first, for free."}
+              ? "Tes Premium dimulai dari tiga profesi di hasil tes gratismu. Selesaikan 45 skenario dulu, gratis."
+              : "The Premium test starts from the three professions in your free result. Finish the 45 scenarios first, for free."}
           </p>
           <Link
             href="/quiz"
             className="inline-flex w-full items-center justify-center rounded-full bg-light-primary px-6 py-3 text-label-lg text-light-on-primary shadow-sm transition-colors duration-120 hover:bg-light-primary-container"
           >
-            {isId ? "Temukan Profesiku Dulu" : "Find My Match First"}
+            {isId ? "Mulai tes gratis" : "Start the free test"}
           </Link>
         </div>
       )}
@@ -120,8 +120,8 @@ export function PlanPicker({ initialPlan }: { initialPlan: ProPlanId }) {
       <p className="text-body-sm text-light-on-surface-variant">
         {!PRO_OPEN
           ? isId
-            ? "Pembayaran belum dibuka. Tes, laporan lengkap, dan direktori peluang tetap gratis."
-            : "Payment isn't open yet. The test, full report, and opportunity directory stay free."
+            ? "Pembayaran belum dibuka."
+            : "Payment isn't open yet."
           : isId
             ? "Sekali bayar lewat Midtrans, tanpa perpanjangan otomatis. Beli lagi saat masih aktif akan menambah masa aktifmu."
             : "One payment through Midtrans, with no automatic renewal. Buying again while active adds to your time."}

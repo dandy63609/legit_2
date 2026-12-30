@@ -240,7 +240,13 @@ export function PremiumOffer({ locale, preview }: { locale: Locale; preview: boo
           href="/premium"
           className="inline-flex shrink-0 items-center gap-2 rounded-full bg-tunas-cream px-6 py-3 text-sm font-semibold text-light-primary transition-[scale,background-color] duration-120 hover:bg-white active:scale-[0.97]"
         >
-          {isId ? "Buka tes Premium" : "Open the Premium test"}
+          {preview
+            ? isId
+              ? "Buka tes Premium"
+              : "Open the Premium test"
+            : isId
+              ? "Lihat Premium"
+              : "See Premium"}
           <Icon name="arrow_forward" size={15} />
         </Link>
       ) : (

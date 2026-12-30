@@ -1,14 +1,17 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
+import { PlanPicker } from "@/components/premium/PlanPicker";
 import { PremiumReport } from "@/components/premium/PremiumReport";
 import { PremiumTest } from "@/components/premium/PremiumTest";
+import { usePaymentNotice } from "@/components/premium/usePaymentNotice";
 import { Icon } from "@/components/ui/Icon";
 import { useApp } from "@/context/AppContext";
+import { PREMIUM_FEATURES } from "@/data/premium/offer";
 import { PREMIUM_REVIEWED } from "@/data/premium/shared";
 import { TREE_MAP } from "@/data/trees";
 import {
@@ -18,7 +21,7 @@ import {
   savePremiumDraft,
   type PremiumState,
 } from "@/lib/premium";
-import { PRO_OPEN, proErrorText } from "@/lib/pro";
+import { PRO_OPEN, proErrorText, type ProPlanId } from "@/lib/pro";
 import type { BilingualText } from "@/types/legit";
 
 const PRIMARY =
@@ -38,8 +41,10 @@ function Message({ title, text, children }: { title: string; text: string; child
   );
 }
 
-export default function PremiumPage() {
+function PremiumPageInner() {
   const router = useRouter();
+  const params = useSearchParams();
+  const plan: ProPlanId = params.get("plan") === "yearly" ? "yearly" : "monthly";
   const { locale, hydrated, currentUser, savedResult, isCloudMode } = useApp();
   const isId = locale === "id";
 
@@ -48,10 +53,12 @@ export default function PremiumPage() {
   const [testing, setTesting] = useState(false);
 
   useEffect(() => {
-    if (hydrated && !currentUser) router.replace("/auth?next=/premium");
-  }, [hydrated, currentUser, router]);
+    if (hydrated && !currentUser) {
+      router.replace(`/auth?next=${encodeURIComponent(`/premium?plan=${plan}`)}`);
+    }
+  }, [hydrated, currentUser, router, plan]);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     if (!currentUser || !isCloudMode) return;
     let active = true;
     loadPremium(currentUser).then(
@@ -62,6 +69,9 @@ export default function PremiumPage() {
       active = false;
     };
   }, [currentUser, isCloudMode]);
+
+  useEffect(load, [load]);
+  const notice = usePaymentNotice(params.get("order_id"), isCloudMode ? currentUser?.id : undefined, load);
 
   const trees = useMemo(() => (savedResult ? premiumTrees(savedResult) : []), [savedResult]);
   const result = state?.result ?? null;
@@ -92,6 +102,9 @@ export default function PremiumPage() {
     );
   }
 
+  const until =
+    state?.expiresAt &&
+    new Intl.DateTimeFormat(isId ? "id-ID" : "en-US", { dateStyle: "long" }).format(new Date(state.expiresAt));
   const started = state ? Object.keys(state.answers).length > 0 : false;
   const names = (ids: typeof trees) => ids.map((id) => TREE_MAP[id].profession[locale]).join(", ");
   const start = (label: string, className: string) => (
@@ -147,29 +160,27 @@ export default function PremiumPage() {
     );
   } else if (!state.allowed) {
     content = (
-      <Message
-        title={isId ? "Tes ini bagian dari Premium" : "This test is part of Premium"}
-        text={
-          isId
-            ? "57 pertanyaan langsung tentang pekerjaannya, untuk membantumu memilih satu dari tiga profesi yang dekat denganmu."
-            : "57 direct questions about the work itself, to help you choose one of the three professions close to you."
-        }
-      >
-        {PRO_OPEN ? (
-          <Link href="/pro" className={PRIMARY}>
-            {isId ? "Lihat Premium" : "See Premium"}
-          </Link>
-        ) : (
-          <>
-            <span className="rounded-full bg-tunas-cream px-5 py-2.5 text-sm font-semibold text-light-tertiary">
-              {isId ? "Segera hadir" : "Coming soon"}
-            </span>
-            <Link href="/result" className={SECONDARY}>
-              {isId ? "Lihat hasil tes gratis" : "See the free test result"}
-            </Link>
-          </>
-        )}
-      </Message>
+      <div className="grid items-start gap-10 md:grid-cols-2 md:gap-12">
+        <div className="flex flex-col gap-5">
+          <h1 className="font-display text-[40px] font-semibold leading-tight text-light-on-surface md:text-[48px]">
+            Premium
+          </h1>
+          <p className="text-base leading-relaxed text-light-on-surface-variant">
+            {isId
+              ? "Tes gratis menemukan tiga profesi yang dekat denganmu. Premium membantumu memilih satu dan menyiapkan diri."
+              : "The free test finds three professions close to you. Premium helps you choose one and prepare for it."}
+          </p>
+          <ul className="flex flex-col gap-3">
+            {PREMIUM_FEATURES.map((feature) => (
+              <li key={feature.id} className="flex items-start gap-3 text-base leading-relaxed text-light-on-surface">
+                <Icon name="check" size={16} className="mt-1.5 shrink-0 text-light-primary" />
+                {feature[locale]}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <PlanPicker initialPlan={plan} />
+      </div>
     );
   } else if (!savedResult) {
     content = (
@@ -245,9 +256,35 @@ export default function PremiumPage() {
               : "The questions and scoring have not been reviewed by legal practitioners yet."}
           </p>
         )}
+        {notice && (
+          <p role="status" className="mb-6 rounded-2xl bg-tunas-cream p-4 text-sm leading-relaxed text-light-on-surface">
+            {notice[locale]}
+          </p>
+        )}
         {content}
+        {/* Buying more time while active, or again after it ended (then only the old result is left) */}
+        {PRO_OPEN && state && (state.active || (!state.allowed && result)) && (
+          <section className="mt-12 flex max-w-xl flex-col gap-4">
+            <h2 className="font-display text-2xl font-semibold leading-snug text-light-on-surface">
+              {state.active
+                ? `${isId ? "Premium aktif sampai" : "Premium is active until"} ${until}`
+                : isId
+                  ? "Aktifkan Premium lagi"
+                  : "Turn Premium on again"}
+            </h2>
+            <PlanPicker initialPlan={plan} />
+          </section>
+        )}
       </main>
       <Footer />
     </div>
+  );
+}
+
+export default function PremiumPage() {
+  return (
+    <Suspense>
+      <PremiumPageInner />
+    </Suspense>
   );
 }

@@ -1,35 +1,17 @@
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import type { ProPlanId } from "../../supabase/functions/_shared/plans";
 import { getSupabaseClient } from "@/lib/supabaseClient";
-import type { BilingualText, TreeId } from "@/types/legit";
+import type { BilingualText } from "@/types/legit";
 
-export {
-  DAILY_QUESTION_LIMIT,
-  MAX_QUESTION_LENGTH,
-  PRO_PLANS,
-} from "../../supabase/functions/_shared/plans";
+export { PRO_PLANS } from "../../supabase/functions/_shared/plans";
 export type { ProPlanId };
 
-/** Set to true once the Midtrans keys are live: until then Pohon Pro shows as "Segera hadir". */
+/**
+ * Whether Premium can be bought; until then it shows as "Segera hadir". Turn on only when everything
+ * in PREMIUM_FEATURES works and the launch checks in prd-paid-tiers are done.
+ * "Pro" was Premium's working name and lives on in the code and in the pro_* tables.
+ */
 export const PRO_OPEN: boolean = false;
-
-export interface CurriculumStep {
-  key: string;
-  title: BilingualText;
-  detail: BilingualText;
-  output: BilingualText;
-}
-
-export interface Curriculum {
-  tree_id: TreeId;
-  phases: { title: BilingualText; weeks: string; steps: CurriculumStep[] }[];
-  completed: string[];
-}
-
-export interface ChatMessage {
-  role: "user" | "assistant";
-  content: string;
-}
 
 const ERROR_TEXT: Record<string, BilingualText> = {
   signed_out: {
@@ -41,8 +23,8 @@ const ERROR_TEXT: Record<string, BilingualText> = {
     en: "Finish the 45 scenarios first so we can find your match.",
   },
   not_pro: {
-    id: "Masa aktif Pohon Pro kamu sudah habis.",
-    en: "Your Pohon Pro access has ended.",
+    id: "Kamu tidak punya Premium yang aktif.",
+    en: "You don't have active Premium.",
   },
   not_configured: {
     id: "Layanan ini belum aktif. Coba lagi nanti.",
@@ -59,18 +41,6 @@ const ERROR_TEXT: Record<string, BilingualText> = {
   payment_unavailable: {
     id: "Halaman pembayaran belum bisa dibuka. Kamu belum ditagih. Coba lagi sebentar.",
     en: "The payment page couldn't be opened. You haven't been charged. Try again shortly.",
-  },
-  ai_unavailable: {
-    id: "Tunas sedang tidak bisa menjawab. Coba lagi sebentar.",
-    en: "Tunas can't answer right now. Try again shortly.",
-  },
-  try_tomorrow: {
-    id: "Kurikulum baru bisa dibuat sekali sehari. Coba lagi besok.",
-    en: "A new curriculum can be made once a day. Try again tomorrow.",
-  },
-  daily_limit: {
-    id: "Kuota pertanyaan hari ini sudah habis. Lanjut lagi besok, ya.",
-    en: "You've used today's questions. Come back tomorrow.",
   },
 };
 
@@ -99,32 +69,6 @@ export async function invoke<T>(name: string, body: object): Promise<T> {
   return data;
 }
 
-export async function loadPro(userId: string) {
-  const sb = client();
-  const [access, curriculum] = await Promise.all([
-    sb
-      .from("pro_access")
-      .select("expires_at")
-      .eq("user_id", userId)
-      .maybeSingle<{ expires_at: string }>(),
-    sb
-      .from("pro_curricula")
-      .select("tree_id, phases, completed")
-      .eq("user_id", userId)
-      .maybeSingle<Curriculum>(),
-  ]);
-  if (access.error) throw access.error;
-  if (curriculum.error) throw curriculum.error;
-  const expiresAt = access.data?.expires_at ?? null;
-  return {
-    expiresAt,
-    active: expiresAt !== null && new Date(expiresAt) > new Date(),
-    curriculum: curriculum.data,
-  };
-}
-
-export type ProState = Awaited<ReturnType<typeof loadPro>>;
-
 export async function getOrderStatus(orderId: string): Promise<string | null> {
   const { data } = await client()
     .from("pro_orders")
@@ -137,31 +81,6 @@ export async function getOrderStatus(orderId: string): Promise<string | null> {
 /** Creates the order and returns Midtrans' payment page address. */
 export const startCheckout = (plan: ProPlanId) =>
   invoke<{ url: string }>("create-checkout", { plan }).then((r) => r.url);
-
-export const createCurriculum = () => invoke<Curriculum>("pro-curriculum", {});
-
-export async function saveCompleted(userId: string, completed: string[]) {
-  const { error } = await client()
-    .from("pro_curricula")
-    .update({ completed })
-    .eq("user_id", userId);
-  if (error) throw error;
-}
-
-export async function loadChat(userId: string): Promise<ChatMessage[]> {
-  const { data, error } = await client()
-    .from("pro_chat_messages")
-    .select("role, content")
-    .eq("user_id", userId)
-    .order("id", { ascending: false })
-    .limit(40)
-    .returns<ChatMessage[]>();
-  if (error) throw error;
-  return data.reverse();
-}
-
-export const askTunas = (message: string) =>
-  invoke<{ reply: string }>("pro-chat", { message }).then((r) => r.reply);
 
 export const formatRupiah = (amount: number) =>
   `Rp ${amount.toLocaleString("id-ID")}`;

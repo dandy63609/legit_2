@@ -8,28 +8,14 @@ import { Reveal } from "@/components/motion/Reveal";
 import { RollingNumber } from "@/components/motion/RollingNumber";
 import { gridCell } from "@/components/motion/SlidingThumb";
 import { Icon } from "@/components/ui/Icon";
-import { DAILY_QUESTION_LIMIT, formatRupiah, PRO_OPEN, PRO_PLANS, type ProPlanId } from "@/lib/pro";
+import { FREE_FEATURES, PREMIUM_FEATURES } from "@/data/premium/offer";
+import { formatRupiah, PRO_OPEN, PRO_PLANS, type ProPlanId } from "@/lib/pro";
 import type { BilingualText } from "@/types/legit";
 
 const PERIODS: { id: ProPlanId; label: BilingualText }[] = [
   { id: "monthly", label: { id: "1 bulan", en: "1 month" } },
   { id: "yearly", label: { id: "12 bulan", en: "12 months" } },
 ];
-
-const PRO_FEATURES = {
-  id: [
-    "Kurikulum 4 fase untuk profesi terdekatmu",
-    "Tiap langkah jadi satu karya untuk portofoliomu",
-    `Chatbot Tunas, ${DAILY_QUESTION_LIMIT} pertanyaan per hari`,
-    "Kurikulum tetap bisa dibaca setelah masa aktif habis",
-  ],
-  en: [
-    "4-phase curriculum for your closest profession",
-    "Every step becomes one piece for your portfolio",
-    `Tunas chatbot, ${DAILY_QUESTION_LIMIT} questions a day`,
-    "Your curriculum stays readable after your access ends",
-  ],
-};
 
 const yearlySaving = Math.round(
   (1 - PRO_PLANS.yearly.amount / (PRO_PLANS.monthly.amount * PRO_PLANS.yearly.months)) * 100
@@ -41,7 +27,7 @@ export function PricingSection() {
   const [plan, setPlan] = useState<ProPlanId>("monthly");
   const { amount, months } = PRO_PLANS[plan];
   const yearly = plan === "yearly";
-  const checkout = `/pro?plan=${plan}`;
+  const checkout = `/premium?plan=${plan}`;
 
   return (
     <section
@@ -55,8 +41,8 @@ export function PricingSection() {
           </h2>
           <p className="text-body-md text-light-on-surface-variant text-pretty">
             {isId
-              ? "Tes, laporan, dan direktori peluang gratis. Kurikulum dan chatbot ada di Pohon Pro."
-              : "The test, report, and opportunity directory are free. The curriculum and chatbot come with Pohon Pro."}
+              ? "Tes gratis menemukan tiga profesi yang dekat denganmu. Premium membantumu memilih satu dan menyiapkan diri."
+              : "The free test finds three professions close to you. Premium helps you choose one and prepare for it."}
           </p>
         </Reveal>
 
@@ -102,7 +88,7 @@ export function PricingSection() {
           className="grid w-full overflow-hidden rounded-xl border border-light-outline-variant shadow-[var(--shadow-botanical)] md:grid-cols-2"
         >
           <div className="flex flex-col items-start justify-center gap-5 bg-light-surface p-7 sm:p-10">
-            <h3 className="font-headline text-headline-md text-light-primary">Pohon Pro</h3>
+            <h3 className="font-headline text-headline-md text-light-primary">Premium</h3>
             <div aria-live="polite">
               <p className="flex flex-wrap items-baseline gap-x-2">
                 <span className="whitespace-nowrap font-mono text-display-lg-mobile text-light-on-surface tabular-nums lg:text-display-md">
@@ -127,7 +113,7 @@ export function PricingSection() {
                 href={currentUser ? checkout : `/auth?mode=register&next=${encodeURIComponent(checkout)}`}
                 className="inline-flex items-center gap-2 rounded-full bg-light-primary px-7 py-3.5 text-label-lg text-light-on-primary shadow-sm transition-[scale,background-color] duration-120 ease-out hover:bg-light-primary-container active:scale-95"
               >
-                {isId ? "Pilih Pohon Pro" : "Choose Pohon Pro"}
+                {isId ? "Pilih Premium" : "Choose Premium"}
                 <Icon name="arrow_forward" size={16} />
               </Link>
             ) : (
@@ -151,27 +137,39 @@ export function PricingSection() {
             <div className="flex flex-col gap-4">
               <p className="text-title-md text-light-on-surface">{isId ? "Yang kamu dapat" : "What you get"}</p>
               <ul className="flex flex-col gap-3">
-                {PRO_FEATURES[locale].map((feature) => (
-                  <li key={feature} className="flex items-start gap-3 text-body-md text-light-on-surface">
+                {PREMIUM_FEATURES.map((feature) => (
+                  <li key={feature.id} className="flex items-start gap-3 text-body-md text-light-on-surface">
                     <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-light-primary text-light-on-primary">
                       <Icon name="check" size={12} />
                     </span>
-                    {feature}
+                    {feature[locale]}
                   </li>
                 ))}
               </ul>
             </div>
             <div className="rounded-md border border-light-outline-variant bg-light-surface p-4">
               <p className="text-label-lg text-light-on-surface">
-                {isId ? "Selalu gratis" : "Always free"}
+                {isId ? "Gratis" : "Free"}
               </p>
               <p className="text-body-sm text-light-on-surface-variant">
-                {isId
-                  ? "45 skenario, laporan 12 dimensi, peta 16 profesi, daftar target, dan direktori peluang."
-                  : "45 scenarios, the 12-dimension report, the 16-profession map, your goal list, and the opportunity directory."}
+                {FREE_FEATURES[locale]}
               </p>
             </div>
           </div>
+        </Reveal>
+
+        <Reveal className="flex w-full flex-col gap-3 rounded-xl border border-light-outline-variant bg-light-surface p-7 sm:flex-row sm:items-center sm:justify-between sm:gap-8 sm:px-10">
+          <div className="flex flex-col gap-1">
+            <h3 className="font-headline text-headline-md text-light-tertiary">Diamond</h3>
+            <p className="text-body-md text-light-on-surface-variant text-pretty">
+              {isId
+                ? "Semua isi Premium, ditambah satu sesi konsultasi 45-60 menit dengan praktisi hukum."
+                : "Everything in Premium, plus one 45-60 minute consultation with a legal practitioner."}
+            </p>
+          </div>
+          <span className="shrink-0 self-start rounded-full bg-tunas-cream px-5 py-2.5 text-label-lg text-light-tertiary sm:self-center">
+            {isId ? "Segera hadir" : "Coming soon"}
+          </span>
         </Reveal>
       </div>
     </section>

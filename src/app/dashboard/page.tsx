@@ -6,7 +6,6 @@ import { useSearchParams } from "next/navigation";
 import { DashboardShell, type DashboardTab } from "@/components/dashboard/DashboardShell";
 import { GoalsCard } from "@/components/dashboard/GoalsCard";
 import { ProgressCard } from "@/components/dashboard/ProgressCard";
-import { TunasDrawer } from "@/components/dashboard/TunasDrawer";
 import { gridCell, SlidingThumb } from "@/components/motion/SlidingThumb";
 import { MatchCard, REPORT_CARD, StrengthsCard } from "@/components/report/ReportCards";
 import { Icon } from "@/components/ui/Icon";
@@ -364,8 +363,6 @@ function DashboardPageInner() {
           </>
         )}
       </DashboardShell>
-
-      <TunasDrawer userId={currentUser.id} />
 
       {/* Opportunity Detail Modal */}
       <Modal

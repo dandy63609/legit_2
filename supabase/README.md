@@ -1,4 +1,4 @@
-# Menyalakan Pohon Pro
+# Menyalakan pembayaran Premium
 
 Kerjakan dengan Midtrans **Sandbox** dulu. Tidak ada uang sungguhan yang berpindah.
 
@@ -6,7 +6,6 @@ Kerjakan dengan Midtrans **Sandbox** dulu. Tidak ada uang sungguhan yang berpind
 2. **Kunci rahasia.** Salin `functions/.env.example` menjadi `functions/.env`, lalu isi:
    - `MIDTRANS_SERVER_KEY`: dashboard Midtrans mode Sandbox > Settings > Access Keys.
    - `SITE_URL`: `http://localhost:3010` saat uji coba, alamat situs asli saat rilis.
-   - `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`: dari penyedia AI pilihanmu.
 3. **Unggah fungsi.** Dari folder proyek:
    ```
    npx supabase login
@@ -16,8 +15,8 @@ Kerjakan dengan Midtrans **Sandbox** dulu. Tidak ada uang sungguhan yang berpind
    ```
 4. **Webhook.** Di Midtrans > Settings, isi Payment Notification URL dengan
    `https://KODE_PROYEK.supabase.co/functions/v1/midtrans-webhook`.
-   Tanpa langkah ini pembayaran berhasil tetapi Pro tidak aktif.
-5. **Coba.** Jalankan `npm run dev`, masuk dengan akun yang sudah punya hasil tes, buka `/pro`, lalu bayar memakai simulator Sandbox Midtrans.
+   Tanpa langkah ini pembayaran berhasil tetapi Premium tidak aktif.
+5. **Coba.** Jalankan `npm run dev`, masuk dengan akun yang sudah punya hasil tes, buka `/premium`, lalu bayar memakai simulator Sandbox Midtrans.
 
 `KODE_PROYEK` adalah bagian depan alamat Supabase-mu.
 
@@ -29,5 +28,5 @@ Kerjakan dengan Midtrans **Sandbox** dulu. Tidak ada uang sungguhan yang berpind
 
 ## Mengubah nanti
 
-- Harga dan kuota chat: `functions/_shared/plans.ts`, lalu deploy ulang fungsi dan situs.
-- Profil profesi di `src/data/trees.ts`: jalankan `npm run sync:functions`, lalu deploy ulang fungsi.
+- Harga: `functions/_shared/plans.ts`, lalu deploy ulang fungsi dan situs.
+- Profil profesi di `src/data/trees.ts`: jalankan `npm run sync:functions` supaya scraper memakai profil yang baru.

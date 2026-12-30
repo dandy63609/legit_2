@@ -34,22 +34,22 @@ function client() {
   return sb;
 }
 
-async function hasAccess(user: StudentUser): Promise<boolean> {
-  if (user.role === "admin") return true;
+/** When the student's Premium ends or ended, or null if they never had it. */
+async function loadExpiry(userId: string): Promise<string | null> {
   const { data, error } = await client()
     .from("pro_access")
     .select("expires_at")
-    .eq("user_id", user.id)
+    .eq("user_id", userId)
     .maybeSingle<{ expires_at: string }>();
   // Until payments are set up, the table doesn't exist and nobody has Premium
   if (error && error.code !== "PGRST205") throw error;
-  return Boolean(data && new Date(data.expires_at) > new Date());
+  return data?.expires_at ?? null;
 }
 
 export async function loadPremium(user: StudentUser) {
   const sb = client();
-  const [allowed, draft, result] = await Promise.all([
-    hasAccess(user),
+  const [expiresAt, draft, result] = await Promise.all([
+    loadExpiry(user.id),
     sb.from("premium_drafts").select("answers, replaces, updated_at").eq("user_id", user.id).maybeSingle<Draft>(),
     sb
       .from("premium_results")
@@ -67,7 +67,15 @@ export async function loadPremium(user: StudentUser) {
     .filter((d): d is Draft => Boolean(d?.answers))
     .filter((d) => time(d.replaces) === current)
     .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))[0];
-  return { allowed, answers: latest?.answers ?? {}, result: result.data };
+  const active = expiresAt !== null && new Date(expiresAt) > new Date();
+  return {
+    expiresAt,
+    active,
+    /** Admins can take the test without Premium, to review it. */
+    allowed: active || user.role === "admin",
+    answers: latest?.answers ?? {},
+    result: result.data,
+  };
 }
 
 export type PremiumState = Awaited<ReturnType<typeof loadPremium>>;

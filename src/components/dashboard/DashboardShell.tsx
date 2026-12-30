@@ -38,7 +38,7 @@ export function DashboardShell({
     hasResult
       ? { href: "/result", icon: "monitoring", label: isId ? "Laporan" : "Report" }
       : { href: "/quiz?resume=1", icon: "monitoring", label: isId ? "Skenario" : "Scenarios" },
-    { href: "/pro", icon: "menu_book", label: isId ? "Kurikulum" : "Curriculum" },
+    { href: "/premium", icon: "park", label: "Premium" },
   ];
 
   return (

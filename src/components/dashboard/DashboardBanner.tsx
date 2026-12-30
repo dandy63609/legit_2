@@ -172,10 +172,10 @@ export function DashboardBanner({
               );
             })}
             <Link
-              href="/pro"
+              href="/premium"
               className="rounded-t-xl px-5 py-2.5 text-sm font-semibold text-white/85 transition-[background-color,color] duration-120 hover:bg-white/15 hover:text-white"
             >
-              Pro
+              Premium
             </Link>
           </nav>
 

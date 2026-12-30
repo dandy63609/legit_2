@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useApp } from "@/context/AppContext";
+import { FREE_FEATURES } from "@/data/premium/offer";
 import { PRO_OPEN } from "@/lib/pro";
 import { Reveal } from "@/components/motion/Reveal";
 import { StartTestLink } from "@/components/landing/StartTestLink";
@@ -18,8 +19,15 @@ const FAQ_ITEMS = [
   {
     q: { id: "Apa yang gratis?", en: "What is free?" },
     a: {
-      id: "Tes, laporan, dan direktori peluang. Yang berbayar hanya Pohon Pro, dan itu pilihanmu.",
-      en: "The test, the report, and the opportunity directory. Only Pohon Pro is paid, and it's optional.",
+      id: `${FREE_FEATURES.id} Yang berbayar hanya Premium, dan itu pilihanmu.`,
+      en: `${FREE_FEATURES.en} Only Premium is paid, and it's optional.`,
+    },
+  },
+  {
+    q: { id: "Apa bedanya Premium?", en: "What does Premium add?" },
+    a: {
+      id: "Tes gratis menunjukkan tiga profesi yang dekat denganmu. Tes Premium bertanya langsung tentang pekerjaannya untuk memilih satu dari tiga, lalu membantumu menyiapkan diri lewat peta jalan karier, CV, dan peluang yang sesuai.",
+      en: "The free test shows three professions close to you. The Premium test asks directly about the work to choose one of the three, then helps you prepare with a career roadmap, a CV and matching opportunities.",
     },
   },
   {
@@ -30,7 +38,7 @@ const FAQ_ITEMS = [
     },
   },
   {
-    q: { id: "Bagaimana cara bayar Pohon Pro?", en: "How do I pay for Pohon Pro?" },
+    q: { id: "Bagaimana cara bayar Premium?", en: "How do I pay for Premium?" },
     a: PRO_OPEN
       ? {
           id: "Bayar sekali untuk 1 atau 12 bulan lewat Midtrans, misalnya dengan QRIS, GoPay, atau transfer bank. Tidak ada perpanjangan otomatis.",
