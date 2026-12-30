@@ -108,8 +108,9 @@ const reply = {
   registration_url: "https://bit.ly/DebatFH",
   professions: ["jati", "ulin", "pilot"],
   deadline_kind: "registration",
-  indonesians_can_join: true,
-  law_related: true,
+  country: "Indonesia",
+  open_to: "indonesia",
+  field: "law",
   personal_payment: false,
 };
 const good = toCandidate(reply, [lead], TODAY);
@@ -127,8 +128,15 @@ assert.deepEqual(toCandidate({ ...reply, deadline: "" }, [lead], TODAY)?.flags, 
 assert.deepEqual(toCandidate({ ...reply, personal_payment: true }, [lead], TODAY)?.flags, ["personal_payment"]);
 assert.deepEqual(toCandidate({ ...reply, deadline_kind: "event" }, [lead], TODAY)?.flags, ["event_date"]);
 assert.deepEqual(toCandidate({ ...reply, deadline: "", deadline_kind: "event" }, [lead], TODAY)?.flags, ["no_deadline"]);
-assert.equal(toCandidate({ ...reply, indonesians_can_join: false }, [lead], TODAY), null, "Closed to Indonesians");
-assert.equal(toCandidate({ ...reply, law_related: false }, [lead], TODAY), null, "Not about law");
+for (const unsuitable of [
+  { country: "India", open_to: "other_country" },
+  { country: "India", open_to: "indonesia" },
+  { open_to: "own_students" },
+  { field: "other" },
+]) {
+  assert.equal(toCandidate({ ...reply, ...unsuitable }, [lead], TODAY), null, JSON.stringify(unsuitable));
+}
+assert.ok(toCandidate({ ...reply, country: "United States", open_to: "any_country" }, [lead], TODAY));
 assert.equal(toCandidate({ ...reply, deadline: "2026-12-29" }, [lead], TODAY), null, "Closed yesterday");
 assert.ok(toCandidate({ ...reply, deadline: "2026-12-30", deadline_quote: "" }, [lead], TODAY), "Closes today");
 assert.equal(toCandidate({ ...reply, source: 2 }, [lead], TODAY), null, "Unknown source number");

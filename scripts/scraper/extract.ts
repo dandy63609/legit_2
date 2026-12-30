@@ -37,8 +37,9 @@ Fields:
 - deadline_quote: the exact words in the source that state that date, copied character for character, at most 150 characters. Empty string if none
 - registration_url: a link that appears in the source for registering or for full details. Empty string if none. Never build a link yourself
 - professions: 1 to 4 ids it helps most, most relevant first
-- indonesians_can_join: false if it is limited to people or universities in another country, or to one university's own students. National contests of other countries are false. True if it is held in Indonesia, or accepts students from any country
-- law_related: false if it only fits the general student contests described above
+- country: the country where the organizer is based, in English, such as "Indonesia" or "India"
+- open_to: "indonesia" if it is for people in Indonesia, "any_country" only if the source clearly says people from other countries can join, "other_country" if it is a national event of another country or says nothing about foreigners, "own_students" if only the organizer's own students can join
+- field: what the event itself is about. "law" for law and legal skills, "tax_compliance" for tax, compliance, banking or data protection, "policy" for public policy, politics, human rights or diplomacy, "other" for everything else, such as statistics, journalism, science or business. If it has several categories and one is law, answer "law". Judge the theme of the event, not whether law students may take part
 - personal_payment: true if payment goes to a private person's bank account or e-wallet
 
 Profession ids:
@@ -64,14 +65,15 @@ export const RESPONSE_SCHEMA = {
           deadline_quote: { type: "string" },
           registration_url: { type: "string" },
           professions: { type: "array", items: { type: "string", enum: [...TREE_IDS] } },
-          indonesians_can_join: { type: "boolean" },
-          law_related: { type: "boolean" },
+          country: { type: "string" },
+          open_to: { type: "string", enum: ["indonesia", "any_country", "other_country", "own_students"] },
+          field: { type: "string", enum: ["law", "tax_compliance", "policy", "other"] },
           personal_payment: { type: "boolean" },
         },
         required: [
           "source", "title_id", "title_en", "summary_id", "summary_en", "organizer", "category",
           "deadline", "deadline_kind", "deadline_quote", "registration_url", "professions",
-          "indonesians_can_join", "law_related", "personal_payment",
+          "country", "open_to", "field", "personal_payment",
         ],
       },
     },
@@ -94,12 +96,19 @@ export function quoteSupports(deadline: string, quote: string, source: string): 
   return numbers.includes(day) && (MONTHS[month - 1].test(q) || numbers.filter((n) => n === month).length > (day === month ? 1 : 0));
 }
 
+/** Events abroad must say outright that foreigners can join. */
+function isSuitable({ country, open_to, field }: Record<string, unknown>): boolean {
+  if (field === "other" || open_to === "other_country" || open_to === "own_students") return false;
+  const abroad = typeof country === "string" && country.trim() !== "" && !/indonesia/i.test(country);
+  return !abroad || open_to === "any_country";
+}
+
 /** Checks what the AI returned against the source it came from. */
 export function toCandidate(raw: unknown, batch: ReadLead[], today: string): Candidate | null {
   const item = raw as Record<string, unknown> | null;
   const lead = batch[Number(item?.source) - 1];
   if (!item || !lead) return null;
-  if (item.indonesians_can_join === false || item.law_related === false) return null;
+  if (!isSuitable(item)) return null;
 
   // Only links that are really in the text count. A page's own address is a fair fallback.
   const claimed = typeof item.registration_url === "string" ? publicUrl(item.registration_url) : null;
@@ -161,6 +170,13 @@ export async function extract(
       const parts: { text?: string; thought?: boolean }[] = data.candidates?.[0]?.content?.parts ?? [];
       const reply = JSON.parse(parts.filter((p) => !p.thought).map((p) => p.text ?? "").join(""));
       if (!Array.isArray(reply?.opportunities)) throw new Error("AI reply has no opportunities list");
+      for (const item of reply.opportunities) {
+        // Kept in the run's log so a rule that is too strict can be noticed
+        if (item && !isSuitable(item)) {
+          const title = String(item.title_id).replace(/\s+/g, " ").slice(0, 120);
+          console.log(`Left out: ${title} (${item.country}, ${item.open_to}, ${item.field})`);
+        }
+      }
       return reply.opportunities
         .map((item: unknown) => toCandidate(item, batch, options.today))
         .filter((item: Candidate | null) => item !== null);
