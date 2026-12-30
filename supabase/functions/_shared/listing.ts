@@ -13,6 +13,7 @@ export const CATEGORIES = ["competition", "certification", "event"] as const;
 export const FLAGS = [
   "no_deadline",
   "deadline_unverified",
+  "event_date",
   "no_link",
   "link_unreachable",
   "personal_payment",
@@ -104,14 +105,33 @@ export function titleSimilarity(a: string, b: string): number {
 
 export interface KnownListing {
   title: string;
+  titleEn: string;
+  organizer: string;
   deadline: string | null;
+  link: string | null;
+}
+
+/** Announcements often translate the title, so the closer of the two languages counts. */
+const sameness = (a: KnownListing, b: KnownListing) =>
+  Math.max(titleSimilarity(a.title, b.title), titleSimilarity(a.titleEn, b.titleEn));
+
+const sameDeadline = (a: KnownListing, b: KnownListing) => a.deadline !== null && a.deadline === b.deadline;
+
+/** Same link, same deadline and a similar title: certain enough to leave out without asking an admin. */
+export function isRepeat(item: KnownListing, known: KnownListing[]): boolean {
+  const key = item.link && urlKey(item.link);
+  return known.some(
+    (k) => key && k.link && urlKey(k.link) === key && sameDeadline(item, k) && sameness(item, k) >= 0.5
+  );
 }
 
 /** Finds a listing that is probably the same event announced elsewhere. */
 export const findDuplicate = (item: KnownListing, known: KnownListing[]) =>
   known.find((k) => {
-    const similarity = titleSimilarity(item.title, k.title);
-    return similarity >= 0.8 || (similarity >= 0.5 && k.deadline !== null && k.deadline === item.deadline);
+    const similarity = sameness(item, k);
+    if (similarity >= 0.8) return true;
+    if (!sameDeadline(item, k)) return false;
+    return similarity >= 0.5 || (similarity >= 0.3 && titleSimilarity(item.organizer, k.organizer) >= 0.5);
   });
 
 const text = (value: unknown, max: number) =>
@@ -137,6 +157,7 @@ export function parseCandidate(value: unknown, today: string): Candidate | null 
   if (!deadline) {
     flags.add("no_deadline");
     flags.delete("deadline_unverified");
+    flags.delete("event_date");
   }
   if (!registrationUrl) {
     flags.add("no_link");

@@ -3,8 +3,10 @@ import { CAREER_TREES } from "../../src/data/trees";
 import {
   findDuplicate,
   fingerprint,
+  isRepeat,
   isRealDate,
   jakartaDate,
+  type KnownListing,
   parseCandidate,
   publicUrl,
   TREE_IDS,
@@ -52,9 +54,30 @@ assert.equal(urlKey("http://fh.ac.id/lomba?a=1&b=2"), "fh.ac.id/lomba?a=1&b=2");
 
 // Repeats
 assert.equal(fingerprint("Lomba Debat: Hukum 2027!", "2027-01-20"), fingerprint("lomba debat hukum 2027", "2027-01-20"));
-const known = [{ title: "Lomba Debat Hukum Nasional Piala Rektor 2027", deadline: "2027-01-20" }];
-assert.ok(findDuplicate({ title: "Debat Hukum Nasional Piala Rektor", deadline: "2027-01-20" }, known));
-assert.ok(!findDuplicate({ title: "Lomba Esai Hukum Nasional 2027", deadline: "2027-02-20" }, known));
+const listing = (title: string, deadline: string | null, more: Partial<KnownListing> = {}): KnownListing => ({
+  title, titleEn: title, organizer: "", deadline, link: null, ...more,
+});
+const known = [listing("Lomba Debat Hukum Nasional Piala Rektor 2027", "2027-01-20")];
+assert.ok(findDuplicate(listing("Debat Hukum Nasional Piala Rektor", "2027-01-20"), known));
+assert.ok(!findDuplicate(listing("Lomba Esai Hukum Nasional 2027", "2027-02-20"), known));
+
+// Taken from the first real run: one contest from two sites, with differently worded titles
+const stanford = listing("Lomba Esai Hukum dan Kebijakan Stanford Law & Policy Review 2026-2027", "2027-01-04", {
+  titleEn: "Stanford Law & Policy Review Law and Policy Essay Competition 2026-2027",
+  organizer: "Stanford Law & Policy Review",
+  link: "https://planbe.id/kegiatan/stanford/",
+});
+const stanfordAgain = listing("Stanford Law & Policy Review Undergraduate Essay Contest 2026-27", "2027-01-04", {
+  organizer: "Stanford Law & Policy Review (Stanford Law School)",
+  link: "https://law.stanford.edu/contest/",
+});
+assert.ok(findDuplicate(stanfordAgain, [stanford]));
+assert.ok(!isRepeat(stanfordAgain, [stanford]), "Another link is only a warning");
+assert.ok(isRepeat({ ...stanford, title: "Lomba Esai Stanford Law & Policy Review", link: "https://www.planbe.id/kegiatan/stanford" }, [stanford]));
+assert.ok(!isRepeat({ ...stanford, deadline: "2028-01-04" }, [stanford]), "Next year's contest is new");
+// Two events announced on one page share its link
+const shared = { link: "https://fh.contoh.ac.id/agenda" };
+assert.ok(!isRepeat(listing("Webinar Hukum Pajak", "2027-01-20", shared), [listing("Lomba Debat Konstitusi", "2027-01-20", shared)]));
 
 // Deadline quotes
 const source = "Pendaftaran: 1 Desember 2026 s.d. 20 Januari 2027\nTechnical meeting 25/01/2027";
@@ -84,6 +107,9 @@ const reply = {
   deadline_quote: "20 Januari 2027",
   registration_url: "https://bit.ly/DebatFH",
   professions: ["jati", "ulin", "pilot"],
+  deadline_kind: "registration",
+  indonesians_can_join: true,
+  law_related: true,
   personal_payment: false,
 };
 const good = toCandidate(reply, [lead], TODAY);
@@ -99,6 +125,10 @@ assert.equal(
 assert.deepEqual(toCandidate({ ...reply, deadline: "2027-01-19" }, [lead], TODAY)?.flags, ["deadline_unverified"]);
 assert.deepEqual(toCandidate({ ...reply, deadline: "" }, [lead], TODAY)?.flags, ["no_deadline"]);
 assert.deepEqual(toCandidate({ ...reply, personal_payment: true }, [lead], TODAY)?.flags, ["personal_payment"]);
+assert.deepEqual(toCandidate({ ...reply, deadline_kind: "event" }, [lead], TODAY)?.flags, ["event_date"]);
+assert.deepEqual(toCandidate({ ...reply, deadline: "", deadline_kind: "event" }, [lead], TODAY)?.flags, ["no_deadline"]);
+assert.equal(toCandidate({ ...reply, indonesians_can_join: false }, [lead], TODAY), null, "Closed to Indonesians");
+assert.equal(toCandidate({ ...reply, law_related: false }, [lead], TODAY), null, "Not about law");
 assert.equal(toCandidate({ ...reply, deadline: "2026-12-29" }, [lead], TODAY), null, "Closed yesterday");
 assert.ok(toCandidate({ ...reply, deadline: "2026-12-30", deadline_quote: "" }, [lead], TODAY), "Closes today");
 assert.equal(toCandidate({ ...reply, source: 2 }, [lead], TODAY), null, "Unknown source number");

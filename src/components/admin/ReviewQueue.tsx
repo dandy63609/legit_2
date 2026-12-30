@@ -22,6 +22,7 @@ const STALE_AFTER_HOURS = 36;
 const FLAG_TEXT: Record<ListingFlag, BilingualText> = {
   no_deadline: { id: "Tenggat tidak ditemukan", en: "No deadline found" },
   deadline_unverified: { id: "Tenggat perlu dicek", en: "Check the deadline" },
+  event_date: { id: "Ini tanggal acara, cek batas daftarnya", en: "Event date, check when registration closes" },
   no_link: { id: "Tautan tidak ditemukan", en: "No link found" },
   link_unreachable: { id: "Tautan tidak bisa dibuka", en: "Link does not open" },
   personal_payment: { id: "Bayar ke rekening pribadi", en: "Payment to a personal account" },
