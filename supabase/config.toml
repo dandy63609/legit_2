@@ -19,3 +19,7 @@ verify_jwt = false
 # Called by the scraper, which proves itself with SCRAPER_TOKEN.
 [functions.scrape-ingest]
 verify_jwt = false
+
+# Checks the session in code, then that Premium is active or the caller is an admin.
+[functions.premium-result]
+verify_jwt = false

@@ -210,8 +210,11 @@ export function ExampleOpportunities({
   );
 }
 
-/** Closes the free result: three equals leave one question open, which Premium answers. */
-export function PremiumOffer({ locale }: { locale: Locale }) {
+/**
+ * Closes the free result: three equals leave one question open, which Premium answers.
+ * `preview` lets admins open the test before Premium is on sale.
+ */
+export function PremiumOffer({ locale, preview }: { locale: Locale; preview: boolean }) {
   const isId = locale === "id";
   return (
     <section className="flex flex-col items-start gap-5 rounded-2xl bg-light-primary p-6 text-light-on-primary md:flex-row md:items-center md:justify-between md:p-8">
@@ -232,12 +235,12 @@ export function PremiumOffer({ locale }: { locale: Locale }) {
             : "The Premium test asks direct questions about the work itself, to help you choose one of the three."}
         </p>
       </div>
-      {PRO_OPEN ? (
+      {PRO_OPEN || preview ? (
         <Link
-          href="/pro"
+          href="/premium"
           className="inline-flex shrink-0 items-center gap-2 rounded-full bg-tunas-cream px-6 py-3 text-sm font-semibold text-light-primary transition-[scale,background-color] duration-120 hover:bg-white active:scale-[0.97]"
         >
-          {isId ? "Lihat Premium" : "See Premium"}
+          {isId ? "Buka tes Premium" : "Open the Premium test"}
           <Icon name="arrow_forward" size={15} />
         </Link>
       ) : (

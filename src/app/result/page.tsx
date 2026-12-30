@@ -530,7 +530,7 @@ export default function ResultPage() {
             ) : null}
           </AnimatePresence>
 
-          <PremiumOffer locale={locale} />
+          <PremiumOffer locale={locale} preview={currentUser?.role === "admin"} />
 
           {/* Stacked Full-Width Action Buttons (Exact Stitch Mobile 06) */}
           <div className="flex flex-col gap-2.5 pt-1">
@@ -924,7 +924,7 @@ export default function ResultPage() {
             ) : null}
           </AnimatePresence>
 
-          <PremiumOffer locale={locale} />
+          <PremiumOffer locale={locale} preview={currentUser?.role === "admin"} />
 
           <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-light-outline-variant pt-5 text-xs text-light-on-surface-variant">
             <span>

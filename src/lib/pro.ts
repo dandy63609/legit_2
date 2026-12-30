@@ -48,6 +48,14 @@ const ERROR_TEXT: Record<string, BilingualText> = {
     id: "Layanan ini belum aktif. Coba lagi nanti.",
     en: "This service isn't available yet. Please try again later.",
   },
+  trees_changed: {
+    id: "Hasil tes gratismu sudah berubah. Muat ulang halaman ini untuk melanjutkan dengan tiga profesi yang baru.",
+    en: "Your free test result has changed. Reload this page to continue with the new three professions.",
+  },
+  incomplete: {
+    id: "Masih ada pertanyaan yang belum terjawab. Muat ulang halaman ini, lalu lengkapi.",
+    en: "Some questions are still unanswered. Reload this page and complete them.",
+  },
   payment_unavailable: {
     id: "Halaman pembayaran belum bisa dibuka. Kamu belum ditagih. Coba lagi sebentar.",
     en: "The payment page couldn't be opened. You haven't been charged. Try again shortly.",
@@ -81,7 +89,7 @@ function client() {
 }
 
 /** Calls an Edge Function; failures carry the function's error code as their message. */
-async function invoke<T>(name: string, body: object): Promise<T> {
+export async function invoke<T>(name: string, body: object): Promise<T> {
   const { data, error } = await client().functions.invoke<T>(name, { body });
   if (error instanceof FunctionsHttpError) {
     const details = await error.context.json().catch(() => null);
